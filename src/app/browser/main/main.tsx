@@ -10,6 +10,7 @@ import Section from './section.js';
 import { TEXT_COLOUR_DARK, TEXT_COLOUR_LIGHT } from '../constants.js';
 import SetupDiscordPresence from './discord-setup.js';
 import { Button } from '../components/index.js';
+import Media from './media.js';
 
 export default function Main(props: {
     user: User;
@@ -23,6 +24,8 @@ export default function Main(props: {
         ipc.getCoralAnnouncements(props.user.nsotoken) : Promise.resolve(null), [ipc, props.user.nsotoken]));
     const [friends, friends_error, friends_state, forceRefreshFriends] = useAsync(useCallback(() => props.user.nsotoken ?
         ipc.getNsoFriends(props.user.nsotoken) : Promise.resolve(null), [ipc, props.user.nsotoken]));
+    const [media, media_error, media_state] = useAsync(useCallback(() => props.user.nsotoken ?
+        ipc.getNsoMedia(props.user.nsotoken) : Promise.resolve(null), [ipc, props.user.nsotoken]));
     const [webservices, webservices_error, webservices_state, forceRefreshWebServices] = useAsync(useCallback(() => props.user.nsotoken ?
         ipc.getWebServices(props.user.nsotoken) : Promise.resolve(null), [ipc, props.user.nsotoken]));
     const [active_event, active_event_error, active_event_state, forceRefreshActiveEvent] = useAsync(useCallback(() => props.user.nsotoken ?
@@ -33,6 +36,7 @@ export default function Main(props: {
     const loading = announcements_state === RequestState.LOADING ||
         friends_state === RequestState.LOADING ||
         webservices_state === RequestState.LOADING ||
+        media_state === RequestState.LOADING ||
         active_event_state === RequestState.LOADING;
 
     const refresh = useCallback(() => Promise.all([
@@ -84,10 +88,9 @@ export default function Main(props: {
             </View>;
         }
     }
-
+    // ...existing code...
     return <View>
         {!props.user.nso && props.user.moon ? <MoonOnlyUser /> : null}
-
         {props.user.nso ? <SetupDiscordPresence user={props.user} friends={friends} /> : null}
         {props.user.nso && friends ? <Friends user={props.user} friends={friends}
             loading={friends_state === RequestState.LOADING} error={friends_error ?? undefined} /> : null}
@@ -95,8 +98,10 @@ export default function Main(props: {
             loading={webservices_state === RequestState.LOADING} error={webservices_error ?? undefined} /> : null}
         {props.user.nso && active_event && 'id' in active_event ? <Event user={props.user} event={active_event}
             loading={active_event_state === RequestState.LOADING} error={active_event_error ?? undefined} /> : null}
+        {props.user.nso && media ? <Media user={props.user} media={media} loading={media_state === RequestState.LOADING}
+            error={media_error ?? undefined} /> : null}
     </View>;
-}
+    }
 
 function MoonOnlyUser() {
     const theme = useColourScheme() === 'light' ? light : dark;

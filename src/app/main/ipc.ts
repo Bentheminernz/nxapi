@@ -23,7 +23,7 @@ import { showErrorDialog } from './util.js';
 
 const debug = createDebug('app:main:ipc');
 
-export type CachedErrorKey = 'user' | 'announcements' | 'friends' | 'webservices' | 'activeevent' | 'friendcodeurl' | 'friendrequests-received' | 'friendrequests-sent';
+export type CachedErrorKey = 'user' | 'announcements' | 'friends' | 'webservices' | 'media' | 'activeevent' | 'friendcodeurl' | 'friendrequests-received' | 'friendrequests-sent';
 const cached_errors = new Map<string, Map<CachedErrorKey, Error>>();
 
 function createErrorHandler(user: CoralUser<any>, key: CachedErrorKey): (err: Error) => void
@@ -109,6 +109,8 @@ export function setupIpc(appinstance: App, ipcMain: IpcMain) {
     handle('coral:announcements', (e, token: string) => store.users.get(token).then(u => u.announcements.result));
     handle('coral:friends', (e, token: string) => store.users.get(token).then(u => u.getFriends())
         .catch(createErrorHandler(token, 'friends')));
+    handle('coral:media', (e, token: string) => store.users.get(token).then(u => u.getMedia())
+        .catch(createErrorHandler(token, 'media')));
     handle('coral:webservices', (e, token: string) => store.users.get(token).then(u => u.getWebServices())
         .catch(createErrorHandler(token, 'webservices')));
     handle('coral:openwebservice', (e, webservice: WebService, token: string, qs?: string) =>

@@ -228,6 +228,10 @@ export const main_window = {
         presence_offline: 'Offline',
     },
 
+    media_section: {
+        title: 'Media',
+    },
+    
     webservices_section: {
         title: 'Game-specific services',
     },
