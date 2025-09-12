@@ -15,6 +15,7 @@ import type { FriendProps } from '../browser/friend/index.js';
 import type { AddFriendProps } from '../browser/add-friend/index.js';
 import { NintendoAccountUserCoral } from '../../api/coral.js';
 import { NintendoAccountUserMoon } from '../../api/moon.js';
+import { ViewMediaProps } from '../browser/media/index.js';
 
 // In sandboxed renderers the process object contains a very limited set of APIs
 // https://www.electronjs.org/docs/latest/api/process#sandbox
@@ -95,10 +96,12 @@ const ipc = {
     showFriendModal: (props: FriendProps) => inv<number>('window:showfriend', props),
     showDiscordModal: (props: DiscordSetupProps = {}) => inv<number>('window:discord', props),
     showAddFriendModal: (props: AddFriendProps) => inv<number>('window:addfriend', props),
+    showMediaModal: (props: ViewMediaProps) => inv<number>('window:showmedia', props),
     setWindowHeight: (height: number) => inv('window:setheight', height),
 
     openExternalUrl: (url: string) => inv('misc:open-url', url),
     share: (item: SharingItem) => inv('misc:share', item),
+    saveMediaItem: (media: Media) => inv('misc:savemedia', media),
 
     showUserMenu: (user: NintendoAccountUserCoral | NintendoAccountUserMoon, nso?: CurrentUser, moon?: boolean) => inv('menu:user', user, nso, moon),
     showAddUserMenu: () => inv('menu:add-user'),

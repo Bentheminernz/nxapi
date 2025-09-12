@@ -1,5 +1,6 @@
-import { BrowserWindow, clipboard, IpcMain, IpcMainInvokeEvent, KeyboardEvent, Menu, MenuItem, ShareMenu, SharingItem, shell, systemPreferences } from 'electron';
+import { BrowserWindow, clipboard, dialog, IpcMain, IpcMainInvokeEvent, KeyboardEvent, Menu, MenuItem, ShareMenu, SharingItem, shell, systemPreferences } from 'electron';
 import { User } from 'discord-rpc';
+import * as fs from 'node:fs';
 import createDebug from '../../util/debug.js';
 import { ErrorDescription, ErrorDescriptionSymbol, HasErrorDescription } from '../../util/errors.js';
 import { Jwt } from '../../util/jwt.js';
@@ -9,7 +10,7 @@ import { askAddNsoAccount, askAddPctlAccount } from './na-auth.js';
 import { App } from './index.js';
 import { EmbeddedPresenceMonitor } from './monitor.js';
 import { DiscordPresenceConfiguration, DiscordPresenceSource, DiscordStatus, LoginItemOptions, WindowType } from '../common/types.js';
-import { CurrentUser, Friend, Game, PresencePlatform, PresenceState, WebService } from '../../api/coral-types.js';
+import { CurrentUser, Friend, Game, Media, PresencePlatform, PresenceState, WebService } from '../../api/coral-types.js';
 import { NintendoAccountSessionTokenJwtPayload, NintendoAccountUser } from '../../api/na.js';
 import { DiscordPresence } from '../../discord/types.js';
 import { getDiscordRpcClients } from '../../discord/rpc.js';
@@ -17,6 +18,7 @@ import { default_client } from '../../discord/titles.js';
 import type { FriendProps } from '../browser/friend/index.js';
 import type { DiscordSetupProps } from '../browser/discord/index.js';
 import type { AddFriendProps } from '../browser/add-friend/index.js';
+import type { ViewMediaProps } from '../browser/media/index.js';
 import { CoralUser } from '../../common/users.js';
 import { MembershipRequiredError } from '../../common/auth/util.js';
 import { showErrorDialog } from './util.js';
@@ -162,6 +164,8 @@ export function setupIpc(appinstance: App, ipcMain: IpcMain) {
         createModalWindow(WindowType.DISCORD_PRESENCE, props).id);
     handle('window:addfriend', (e, props: AddFriendProps) =>
         createModalWindow(WindowType.ADD_FRIEND, props, e.sender).id);
+    handle('window:showmedia', (e, props: ViewMediaProps) =>
+        createModalWindow(WindowType.MEDIA, props, e.sender).id);
     handle('window:setheight', (e, height: number) => {
         const window = BrowserWindow.fromWebContents(e.sender)!;
         setWindowHeight(window, height);
@@ -199,6 +203,23 @@ export function setupIpc(appinstance: App, ipcMain: IpcMain) {
     handle('misc:open-url', (e, url: string) => shell.openExternal(url));
     handle('misc:share', (e, item: SharingItem) =>
         new ShareMenu(item).popup({window: BrowserWindow.fromWebContents(e.sender)!}));
+    handle('misc:savemedia', async (e, media: Media) => {
+        const window = BrowserWindow.fromWebContents(e.sender);
+        const result = await dialog.showSaveDialog(window!, {
+            defaultPath: `${media.appName} - ${new Date(media.capturedAt * 1000).toISOString().split('T')[0]}.${media.type === 'video' ? 'mp4' : 'jpg'}`,
+            filters: [
+                media.type === 'video' 
+                    ? { name: 'Video Files', extensions: ['mp4'] }
+                    : { name: 'Image Files', extensions: ['jpg', 'jpeg'] }
+            ]
+        });
+        
+        if (!result.canceled && result.filePath) {
+            const response = await fetch(media.contentUri);
+            const buffer = await response.arrayBuffer();
+            await fs.promises.writeFile(result.filePath, Buffer.from(buffer));
+        }
+    });
 
     handle('menu:user', (e, user: NintendoAccountUser, nso?: CurrentUser, moon?: boolean) =>
         (buildUserMenu(appinstance, user, nso, moon, BrowserWindow.fromWebContents(e.sender) ?? undefined)

@@ -393,3 +393,10 @@ export const addaccountmanual_window = {
     cancel: 'Cancel',
     save: 'Add account',
 };
+
+export const media_window = {
+    title: 'Media',
+
+    close: 'Close',
+    save: 'Download',
+}

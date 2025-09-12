@@ -47,6 +47,7 @@ const namespaces = {
     main_window: 'app',
     preferences_window: 'app',
     friend_window: 'app',
+    media_window: 'app',
     addfriend_window: 'app',
     discordsetup_window: 'app',
     addaccountmanual_window: 'app',

@@ -7,6 +7,7 @@ export enum WindowType {
     ADD_FRIEND = 'AddFriend',
     PREFERENCES = 'Preferences',
     ADD_ACCOUNT_MANUAL_PROMPT = 'AddAccountManualPrompt',
+    MEDIA = 'Media',
 }
 
 interface WindowProps {
@@ -16,6 +17,7 @@ interface WindowProps {
     [WindowType.ADD_FRIEND]: import('../browser/add-friend/index.js').AddFriendProps;
     [WindowType.PREFERENCES]: import('../browser/preferences/index.js').PreferencesProps;
     [WindowType.ADD_ACCOUNT_MANUAL_PROMPT]: import('../browser/add-account-manual/index.js').AddAccountManualPromptProps;
+    [WindowType.MEDIA]: import('../browser/media/index.js').ViewMediaProps;
 }
 
 export interface WindowConfiguration<T extends WindowType = WindowType> {
