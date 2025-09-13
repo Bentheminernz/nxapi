@@ -46,10 +46,6 @@ function Media(props: {
         ipc.saveMediaItem(media);
     }, [media]);
 
-    // const openEShopLink = useCallback(() => {
-    //     const url = props.media.
-    // }
-
     return <View style={styles.main}>
         <View style={styles.content}>
             <Text style={[styles.mediaTitle, theme.text]}>{media.appName}</Text>
@@ -57,17 +53,20 @@ function Media(props: {
                 {new Date(media.capturedAt * 1000).toLocaleDateString()}
             </Text>
 
-            {media.type === 'image' && 
-                <Image source={{ uri: media.contentUri }} style={styles.mediaImage} />
-            }
-            {media.type === 'video' &&
+            {media.type === 'video' ? (
                 <video
                     src={media.contentUri}
                     style={styles.mediaVideo}
                     controls
                     poster={media.thumbnailUri}
                 />
-            }
+            ) : (
+                <img
+                    src={media.contentUri}
+                    style={styles.mediaImage}
+                    alt={media.appName}
+                />
+            )}
         </View>
 
         <View style={styles.buttons}>
@@ -91,17 +90,22 @@ const styles = StyleSheet.create({
         paddingHorizontal: 20,
     },
     mediaImage: {
-        maxWidth: 600,
+        maxWidth: '100%',
         maxHeight: 400,
+        width: 'auto',
+        height: 'auto',
         backgroundColor: '#000',
         borderRadius: 8,
         objectFit: 'contain',
     },
     mediaVideo: {
-        maxWidth: 600,
+        maxWidth: '100%',
         maxHeight: 400,
+        width: 'auto',
+        height: 'auto',
         backgroundColor: '#000',
         borderRadius: 8,
+        objectFit: 'contain',
     },
 
     content: {
@@ -109,9 +113,8 @@ const styles = StyleSheet.create({
         alignItems: 'center',
     },
     mediaTitle: {
-        fontSize: 16,
+        fontSize: 18,
         fontWeight: '600',
-        marginBottom: 20,
         textAlign: 'center',
     },
 

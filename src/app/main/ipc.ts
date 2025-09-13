@@ -166,6 +166,8 @@ export function setupIpc(appinstance: App, ipcMain: IpcMain) {
         createModalWindow(WindowType.ADD_FRIEND, props, e.sender).id);
     handle('window:showmedia', (e, props: ViewMediaProps) =>
         createModalWindow(WindowType.MEDIA, props, e.sender).id);
+    handle('window:allmedia', (e, props: {user: string}) =>
+        createModalWindow(WindowType.ALL_MEDIA, props, e.sender).id);
     handle('window:setheight', (e, height: number) => {
         const window = BrowserWindow.fromWebContents(e.sender)!;
         setWindowHeight(window, height);

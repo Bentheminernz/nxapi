@@ -8,6 +8,7 @@ export enum WindowType {
     PREFERENCES = 'Preferences',
     ADD_ACCOUNT_MANUAL_PROMPT = 'AddAccountManualPrompt',
     MEDIA = 'Media',
+    ALL_MEDIA = 'AllMedia',
 }
 
 interface WindowProps {
@@ -18,6 +19,7 @@ interface WindowProps {
     [WindowType.PREFERENCES]: import('../browser/preferences/index.js').PreferencesProps;
     [WindowType.ADD_ACCOUNT_MANUAL_PROMPT]: import('../browser/add-account-manual/index.js').AddAccountManualPromptProps;
     [WindowType.MEDIA]: import('../browser/media/index.js').ViewMediaProps;
+    [WindowType.ALL_MEDIA]: import('../browser/media/all-media.js').AllMediaProps;
 }
 
 export interface WindowConfiguration<T extends WindowType = WindowType> {

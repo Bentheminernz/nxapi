@@ -6,6 +6,7 @@ import { useColourScheme, User } from '../util.js';
 import { Media } from '../../../api/coral-types.js';
 import { TEXT_COLOUR_DARK, TEXT_COLOUR_LIGHT } from '../constants.js';
 import Section from './section.js';
+import Button from '../components/button.js';
 
 export default function MediaItems(props: {
     user: User<true>;
@@ -17,9 +18,16 @@ export default function MediaItems(props: {
     if (!Array.isArray(props.media)) return null;
     if (!props.media.length) return null;
 
+    const onPress = useCallback(() => {
+        ipc.showAllMediaWindow({user: props.user.user.id});
+    }, [ipc, props.user.user.id]);
+
     return <Section title={t('title')} loading={props.loading} error={props.error}
         errorKey={[props.user.nsotoken, 'media']}
     >
+        <View style={{ alignSelf: 'flex-end', marginBottom: 8 }}>
+            <Button title={t('view_all')} onPress={onPress} />
+        </View>
         <ScrollView horizontal
             contentContainerStyle={styles.content}
         >
@@ -28,7 +36,7 @@ export default function MediaItems(props: {
     </Section>;
 }
 
-function MediaItem(props: {
+export function MediaItem(props: {
     media: Media;
     user: User<true>;
     token?: string;
@@ -44,6 +52,21 @@ function MediaItem(props: {
 
     const content = <View style={styles.media}>
         <Image source={{uri: props.media.thumbnailUri}} style={styles.mediaImage} />
+        {props.media.type === 'video' &&
+            <View style={{
+                position: 'absolute',
+                right: 1,
+                bottom: 22,
+                paddingHorizontal: 6,
+                paddingVertical: 2,
+                backgroundColor: 'rgba(0, 0, 0, 0.7)',
+                borderRadius: 4,
+            }}>
+                <Text style={{ color: 'white', fontSize: 12, fontWeight: '500' }}>
+                    {String(Math.floor(props.media.videoDuration / 1000 % 60)).padStart(2, '0')} sec
+                </Text>
+            </View>
+        }
         <Text style={[styles.mediaName, theme.text]} numberOfLines={2}>{props.media.appName}</Text>
     </View>;
 

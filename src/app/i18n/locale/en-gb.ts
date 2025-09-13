@@ -230,6 +230,7 @@ export const main_window = {
 
     media_section: {
         title: 'Media',
+        view_all: 'View all',
     },
     
     webservices_section: {

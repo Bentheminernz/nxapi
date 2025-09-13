@@ -7,6 +7,7 @@ import AddFriend from './add-friend/index.js';
 import Preferences from './preferences/index.js';
 import AddAccountManualPrompt from './add-account-manual/index.js';
 import Media from './media/index.js';
+import AllMedia from './media/all-media.js';
 
 AppRegistry.registerComponent('App', () => App);
 AppRegistry.registerComponent('Friend', () => Friend);
@@ -15,6 +16,7 @@ AppRegistry.registerComponent('AddFriend', () => AddFriend);
 AppRegistry.registerComponent('Preferences', () => Preferences);
 AppRegistry.registerComponent('AddAccountManualPrompt', () => AddAccountManualPrompt);
 AppRegistry.registerComponent('Media', () => Media);
+AppRegistry.registerComponent('AllMedia', () => AllMedia);
 
 const style = window.document.createElement('style');
 

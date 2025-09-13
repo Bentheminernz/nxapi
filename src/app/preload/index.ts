@@ -97,6 +97,7 @@ const ipc = {
     showDiscordModal: (props: DiscordSetupProps = {}) => inv<number>('window:discord', props),
     showAddFriendModal: (props: AddFriendProps) => inv<number>('window:addfriend', props),
     showMediaModal: (props: ViewMediaProps) => inv<number>('window:showmedia', props),
+    showAllMediaWindow: (props: {user: string}) => inv<number>('window:allmedia', props),
     setWindowHeight: (height: number) => inv('window:setheight', height),
 
     openExternalUrl: (url: string) => inv('misc:open-url', url),
