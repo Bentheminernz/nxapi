@@ -2,14 +2,15 @@
 
 import React, { useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { CheckBox } from 'react-native-web';
-import { Friend, Presence, PresenceGame, PresencePermissions, PresencePlatform, PresenceState } from '../../../api/coral-types.js';
+import { Friend, Game, Presence, PresenceGame, PresencePermissions, PresencePlatform, PresenceState, UserPlayLog } from '../../../api/coral-types.js';
 import { getTitleIdFromEcUrl, hrduration } from '../../../util/misc.js';
 import { Button } from '../components/index.js';
 import { DEFAULT_ACCENT_COLOUR, TEXT_COLOUR_ACTIVE, TEXT_COLOUR_DARK, TEXT_COLOUR_LIGHT } from '../constants.js';
 import ipc, { events } from '../ipc.js';
 import { RequestState, Root, useAccentColour, useAsync, useColourScheme, useDiscordPresenceSource, useEventListener, useTimeSince } from '../util.js';
+import { getToken } from '../../../common/auth/coral.js';
 
 export interface FriendProps {
     user: string;
@@ -68,7 +69,8 @@ export default function FriendWindow(props: FriendProps) {
             showDiscordPresenceSetup={discord_presence_active || !!friend.presence.updatedAt || false}
             discordPresenceActive={discord_presence_active ?? false}
             setDiscordPresenceActive={active => ipc.setDiscordPresenceSource(active ?
-                {na_id: user.user.id, friend_nsa_id: friend.nsaId} : null)} />
+                {na_id: user.user.id, friend_nsa_id: friend.nsaId} : null)}
+            token={token ?? undefined} />
     </Root>;
 }
 
@@ -78,12 +80,15 @@ function Friend(props: {
     showDiscordPresenceSetup?: boolean;
     discordPresenceActive?: boolean;
     setDiscordPresenceActive?: (active: boolean) => void;
+    token?: string;
 }) {
     const theme = useColourScheme() === 'light' ? light : dark;
     const accent_colour = useAccentColour();
     const { t, i18n } = useTranslation('friend_window');
 
     const friend = props.friend;
+    const [play_log] = useAsync(useCallback(() => props.token ?
+        ipc.getNsoPlayLog(props.token, props.friend.nsaId) : Promise.resolve([]), [props.token, props.friend.nsaId]));
 
     return <View style={styles.main}>
         <View style={styles.friend}>
@@ -130,6 +135,32 @@ function Friend(props: {
                     {t(props.canSeeUserPresence ? 'presence_sharing' : 'presence_not_sharing')}
                 </Text>
             </View>
+
+            {play_log && play_log.length > 0 ? (
+                <>
+                    <Text style={[styles.playLogHeader, theme.text]}>{t('play_activity')}</Text>
+                    <ScrollView style={{ maxHeight: 250, marginBottom: 10 }} contentContainerStyle={{ paddingVertical: 5 }}>
+                        {play_log?.map(game => (
+                            <View key={game.name} style={{ marginBottom: 10 }}>
+                                <TouchableOpacity onPress={() => ipc.openExternalUrl(game.shopUri)} style={{ flexDirection: 'row', alignItems: 'center' }}>
+                                    <Image source={{uri: game.imageUri, width: 64, height: 64}} style={{ width: 64, height: 64, marginRight: 8, borderRadius: 8 }} />
+                                    <View style={{ flex: 1 }}>
+                                        <Text style={[theme.text, { flexWrap: 'wrap' }]}>{game.name}</Text>
+                                        <Text style={theme.text}>{
+                                            game.totalPlayTime >= 60 ?
+                                                game.totalPlayTime % 60 ?
+                                                    t('game_played_for_hm', {hours: Math.floor(game.totalPlayTime / 60),
+                                                        minutes: game.totalPlayTime % 60}) :
+                                                    t('game_played_for_h', {hours: game.totalPlayTime / 60}) :
+                                                t('game_played_for_m', {minutes: game.totalPlayTime})
+                                        }</Text>
+                                    </View>
+                                </TouchableOpacity>
+                            </View>
+                        ))}
+                    </ScrollView>
+                </>
+            ) : null}
 
             <View style={styles.buttons}>
                 {props.showDiscordPresenceSetup ? <View style={styles.discord}>
@@ -291,6 +322,13 @@ const styles = StyleSheet.create({
         marginTop: 8,
         fontSize: 13,
         opacity: 0.7,
+    },
+
+    playLogHeader: {
+        fontSize: 16,
+        fontWeight: '600',
+        marginTop: 20,
+        marginBottom: 10,
     },
 
     buttons: {

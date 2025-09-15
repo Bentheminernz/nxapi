@@ -4,7 +4,7 @@ import { Response } from 'undici';
 import createDebug from '../util/debug.js';
 import CoralApi, { CoralApiInterface, NintendoAccountUserCoral, Result } from '../api/coral.js';
 import ZncProxyApi from '../api/znc-proxy.js';
-import { Friend, GetActiveEventResult, CoralSuccessResponse, WebService, CoralError, Announcements_4, Friends_4, WebServices_4, ListMedia, ListChat, WebService_4, CurrentUser, ReceivedFriendRequests, SentFriendRequests } from '../api/coral-types.js';
+import { Friend, GetActiveEventResult, CoralSuccessResponse, WebService, CoralError, Announcements_4, Friends_4, WebServices_4, ListMedia, ListChat, WebService_4, CurrentUser, ReceivedFriendRequests, SentFriendRequests, UserPlayLog } from '../api/coral-types.js';
 import { getToken, SavedToken } from './auth/coral.js';
 import type { Store } from '../app/main/index.js';
 
@@ -234,6 +234,12 @@ export class CoralUser<T extends CoralApiInterface = CoralApi> implements CoralU
         }, this.update_interval);
 
         return this.media.result.media;
+    }
+
+    async getPlayLog(nsa_id: string): Promise<UserPlayLog> {
+        const play_log_result: Result<UserPlayLog> = await this.nso.getPlayLog(nsa_id);
+        // Return just the Game[] array, not the Result wrapper with metadata
+        return play_log_result as UserPlayLog;
     }
 
     async getActiveEvent() {

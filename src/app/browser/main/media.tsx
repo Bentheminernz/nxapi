@@ -24,10 +24,8 @@ export default function MediaItems(props: {
 
     return <Section title={t('title')} loading={props.loading} error={props.error}
         errorKey={[props.user.nsotoken, 'media']}
+        headerButtons={<Button title={t('view_all')} onPress={onPress} />}
     >
-        <View style={{ alignSelf: 'flex-end', marginBottom: 8 }}>
-            <Button title={t('view_all')} onPress={onPress} />
-        </View>
         <ScrollView horizontal
             contentContainerStyle={styles.content}
         >

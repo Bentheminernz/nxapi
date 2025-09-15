@@ -57,6 +57,7 @@ export interface CoralApiInterface {
     getWebServices(): Promise<Result<WebServices_4>>;
     getChats(): Promise<Result<ListChat>>;
     getMedia(): Promise<Result<ListMedia>>;
+    getPlayLog(nsa_id: string): Promise<Result<UserPlayLog>>;
     getActiveEvent(): Promise<Result<GetActiveEventResult>>;
     getEvent(id: number): Promise<Result<Event>>;
     getUser(id: number): Promise<Result<User>>;

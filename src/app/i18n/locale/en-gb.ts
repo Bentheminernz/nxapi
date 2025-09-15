@@ -334,6 +334,8 @@ export const friend_window = {
     game_first_played_now: 'First played now',
     game_title_id: 'Title ID',
     game_shop: 'Nintendo eShop',
+
+    play_activity: 'Play Activity',
 };
 
 export const addfriend_window = {

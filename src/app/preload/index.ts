@@ -7,7 +7,7 @@ import type { SavedToken } from '../../common/auth/coral.js';
 import type { SavedMoonToken } from '../../common/auth/moon.js';
 import type { UpdateCacheData } from '../../common/update.js';
 import type { StatusUpdate } from '../../common/status.js';
-import type { Announcements_4, CoralSuccessResponse, CurrentUser, Friend, Friend_4, FriendCodeUrl, FriendCodeUser, GetActiveEventResult, ReceivedFriendRequests, SentFriendRequests, WebService, WebServices_4, Media } from '../../api/coral-types.js';
+import type { Announcements_4, CoralSuccessResponse, CurrentUser, Friend, Friend_4, FriendCodeUrl, FriendCodeUser, GetActiveEventResult, ReceivedFriendRequests, SentFriendRequests, WebService, WebServices_4, Media, UserPlayLog } from '../../api/coral-types.js';
 import type { DiscordPresence } from '../../discord/types.js';
 import type { CachedErrorKey } from '../main/ipc.js';
 import type { DiscordSetupProps } from '../browser/discord/index.js';
@@ -65,6 +65,7 @@ const ipc = {
     getCoralAnnouncements: (token: string) => inv<Announcements_4>('coral:announcements', token),
     getNsoFriends: (token: string) => inv<Friend_4[]>('coral:friends', token),
     getNsoMedia: (token: string) => inv<Media[]>('coral:media', token),
+    getNsoPlayLog: (token: string, nsa_id: string) => inv<UserPlayLog>('coral:playlog', token, nsa_id),
     getWebServices: (token: string) => inv<WebServices_4 | undefined>('coral:webservices', token),
     openWebService: (webservice: WebService, token: string, qs?: string) => inv<number>('coral:openwebservice', webservice, token, qs),
     getCoralActiveEvent: (token: string) => inv<GetActiveEventResult>('coral:activeevent', token),
