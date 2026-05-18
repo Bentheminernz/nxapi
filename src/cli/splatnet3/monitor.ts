@@ -8,7 +8,8 @@ import { getBulletToken } from '../../common/auth/splatnet3.js';
 import { dumpCatalogRecords, dumpHistoryRecords, dumpStageStats, dumpWeaponStats } from './dump-records.js';
 import { dumpCoopResults, dumpResults } from './dump-results.js';
 import { dumpAlbumPhotos } from './dump-album.js';
-import SplatNet3Api from '../../api/splatnet3.js';
+import SplatNet3Api, { PersistedQueryResult } from '../../api/splatnet3.js';
+import { CoopHistoryResult, RefetchableCoopHistory_CoopResultResult } from 'splatnet3-types/splatnet3';
 
 const debug = createDebug('cli:splatnet3:monitor');
 
@@ -220,7 +221,8 @@ async function update(
             if (pager.data.node.nextHistoryDetail) {
                 // New coop results available
                 debug('New coop result', pager.data.node.nextHistoryDetail);
-                coop = await dumpCoopResults(splatnet, directory, coop.results.data);
+                // TODO: Check that this `as CoopHistoryResult` works
+                coop = await dumpCoopResults(splatnet, directory, coop.results.data as CoopHistoryResult);
                 updated_coop = true;
             }
         } else {
@@ -229,7 +231,8 @@ async function update(
 
             if (latest_id) {
                 debug('New coop result');
-                coop = await dumpCoopResults(splatnet, directory, coop.results.data, refetch);
+                // TODO: Check that this `as CoopHistoryResult` and `as PersistedQueryResult<RefetchableCoopHistory_CoopResultResult>` works
+                coop = await dumpCoopResults(splatnet, directory, coop.results.data as CoopHistoryResult, refetch as PersistedQueryResult<RefetchableCoopHistory_CoopResultResult>);
                 updated_coop = true;
             }
         }
