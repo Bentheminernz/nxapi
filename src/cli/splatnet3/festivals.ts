@@ -39,11 +39,11 @@ export async function handler(argv: ArgumentsCamelCase<Arguments>) {
     const fest_records = await splatnet.getFestRecords();
 
     if (argv.jsonPrettyPrint) {
-        console.log(JSON.stringify({festRecords: fest_records.data.festRecords.nodes}, null, 4));
+        console.log(JSON.stringify({festRecords: fest_records.data.festRecords.edges.map(e => e.node)}, null, 4));
         return;
     }
     if (argv.json) {
-        console.log(JSON.stringify({festRecords: fest_records.data.festRecords.nodes}));
+        console.log(JSON.stringify({festRecords: fest_records.data.festRecords.edges.map(e => e.node)}));
         return;
     }
 
@@ -60,7 +60,7 @@ export async function handler(argv: ArgumentsCamelCase<Arguments>) {
         ],
     });
 
-    for (const fest of fest_records.data.festRecords.nodes) {
+    for (const fest of fest_records.data.festRecords.edges.map(e => e.node)) {
         const id_str = Buffer.from(fest.id, 'base64').toString() || fest.id;
 
         table.push([
