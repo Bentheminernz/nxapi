@@ -408,7 +408,7 @@ export function callback(activity: DiscordActivity, game: Game, context?: Discor
 
         if (setting) {
             const coop_stage_image = new URL(setting.coopStage.image.url);
-            const match = coop_stage_image.pathname.match(/^\/resources\/prod\/(.+)$/);
+            const match = coop_stage_image.pathname.match(/\/resources\/prod\/(.+)$/);
             const proxy_stage_image =
                 coop_stage_image.host === 'splatoon3.ink' ? coop_stage_image.href :
                 match ? 'https://splatoon3.ink/assets/splatnet/' + match[1] :
