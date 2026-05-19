@@ -221,8 +221,7 @@ async function update(
             if (pager.data.node.nextHistoryDetail) {
                 // New coop results available
                 debug('New coop result', pager.data.node.nextHistoryDetail);
-                // TODO: Check that this `as CoopHistoryResult` works
-                coop = await dumpCoopResults(splatnet, directory, coop.results.data as CoopHistoryResult);
+                coop = await dumpCoopResults(splatnet, directory, coop.results.data);
                 updated_coop = true;
             }
         } else {
@@ -231,8 +230,7 @@ async function update(
 
             if (latest_id) {
                 debug('New coop result');
-                // TODO: Check that this `as CoopHistoryResult` and `as PersistedQueryResult<RefetchableCoopHistory_CoopResultResult>` works
-                coop = await dumpCoopResults(splatnet, directory, coop.results.data as CoopHistoryResult, refetch as PersistedQueryResult<RefetchableCoopHistory_CoopResultResult>);
+                coop = await dumpCoopResults(splatnet, directory, coop.results.data, refetch);
                 updated_coop = true;
             }
         }
