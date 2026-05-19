@@ -948,6 +948,11 @@ export default class SplatNet3Api {
         return this.persistedQuery(RequestId.SideOrderRecordChallengeQuery, {});
     }
 
+    /** / -> /side_order_record -> pull-to-refresh */
+    async getSideOrderRecordRefetch() {
+        return this.persistedQuery(RequestId.SideOrderRecordChallengeRefetchQuery, {});
+    }
+
     /** / -> /side_order_record */
     async getSideOrderRecordColorChip() {
         return this.persistedQuery(RequestId.SideOrderRecordColorChipQuery, {});
@@ -961,6 +966,19 @@ export default class SplatNet3Api {
     /** / -> /side_order_record */
     async getSideOrderRecordEnemy() {
         return this.persistedQuery(RequestId.SideOrderRecordEnemyQuery, {});
+    }
+
+    /** / -> /side_order_record/ -> /side_order_record/challenge/{id} */
+    async getSideOrderTryResult(id: string) {
+        const result = await this.persistedQuery(RequestId.SideOrderChallengeDetailQuery, {
+            tryResultId: id,
+        });
+
+        if (!result.data.node) {
+            throw SplatNet3GraphQLResourceNotFoundResponse.from('[splatnet3] Side order try result not found', result);
+        }
+
+        return result;
     }
 
     //
