@@ -169,11 +169,11 @@ export async function handler(argv: ArgumentsCamelCase<Arguments>) {
 
     const coral_users = Users.coral(storage, argv.zncProxyUrl);
 
-    const splatnet3_users: Users<SplatNet3User> | null = argv.splatnet3 ? new Users(async token => {
+    const splatnet3_users = argv.splatnet3 ? new Users(async token => {
         return argv.splatnet3ProxyUrl ?
             SplatNet3ProxyUser.create(argv.splatnet3ProxyUrl, token) :
             SplatNet3ApiUser.create(storage, token, argv.zncProxyUrl);
-    }) as Users<SplatNet3User> : null;
+    })  : null;
 
     const image_proxy_path = {
         baas: path.join(argv.dataPath, 'presence-server-resources', 'baas'),
