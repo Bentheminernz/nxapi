@@ -169,11 +169,11 @@ export async function handler(argv: ArgumentsCamelCase<Arguments>) {
 
     const coral_users = Users.coral(storage, argv.zncProxyUrl);
 
-    const splatnet3_users = argv.splatnet3 ? new Users(async token => {
+    const splatnet3_users: Users<SplatNet3User> | null = argv.splatnet3 ? new Users(async token => {
         return argv.splatnet3ProxyUrl ?
             SplatNet3ProxyUser.create(argv.splatnet3ProxyUrl, token) :
             SplatNet3ApiUser.create(storage, token, argv.zncProxyUrl);
-    }) : null;
+    }) as Users<SplatNet3User> : null;
 
     const image_proxy_path = {
         baas: path.join(argv.dataPath, 'presence-server-resources', 'baas'),
@@ -424,7 +424,8 @@ class SplatNet3ApiUser extends SplatNet3User {
 
         const fest_detail = await this.getFestDetailData(current_or_upcoming_fest.id);
 
-        return fest_detail.data.fest;
+        // TOOD: Check that this type cast is correct
+        return fest_detail.data.fest as StageScheduleResult['currentFest'] | DetailFestRecordDetailResult['fest'] || null;
     }
 
     async getFestDetailData(id: string) {

@@ -279,15 +279,17 @@ function renderUserSplatoon3EmbedPartialSvg(
                 ' - ' + setting.vsRule.name : '') +
             (result.splatoon3.onlineState === FriendOnlineState.VS_MODE_MATCHING ? ' (matching)' : '');
 
-        if (result.splatoon3.vsMode.id === 'VnNNb2RlLTg=' && result.splatoon3_fest?.tricolorStage) {
-            const stage = result.splatoon3_fest.tricolorStage;
+        if (result.splatoon3.vsMode.id === 'VnNNb2RlLTg=' && result.splatoon3_fest?.tricolorStages && result.splatoon3_fest.tricolorStages.length > 0) {
+            const stages = result.splatoon3_fest.tricolorStages.slice(0, 2);
 
             return [htmlentities`
-                <image x="${x}" y="${y}" width="80" height="40"
-                    href="${image(stage.image.url) ?? stage.image.url}" />
+                ${{[RawValueSymbol]: stages.map((stage, i) => htmlentities`
+                    <image x="${x}" y="${y + (i * 50)}" width="80" height="40"
+                        href="${image(stage.image.url) ?? stage.image.url}" />
 
-                <text x="${x + 95}" y="${y + 25}" fill="${colours.text}" font-size="12" font-family="${font_family}" font-weight="400" mask="url(#mask-out)">${stage.name}</text>
-            `, 55, description] as const;
+                    <text x="${x + 95}" y="${y + (i * 50) + 25}" fill="${colours.text}" font-size="12" font-family="${font_family}" font-weight="400" mask="url(#mask-out)">${stage.name}</text>
+                `).join('')}}
+            `, (stages.length * 50) + 5, description] as const;
         }
 
         if (setting?.vsStages.length) {
