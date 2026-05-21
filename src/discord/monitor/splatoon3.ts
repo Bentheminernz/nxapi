@@ -91,6 +91,7 @@ export default class SplatNet3Monitor extends EmbeddedLoop {
             debug('Error authenticating to SplatNet 3', err);
             const result = await this.discord_presence.handleError(err as Error);
             if (result === ErrorResult.RETRY) return this.init();
+            if (result === ErrorResult.DEFER) return this.errors++, LoopResult.DEFER_NEXT_UPDATE;
             if (result === ErrorResult.STOP) return LoopResult.STOP;
         }
 
@@ -168,6 +169,7 @@ export default class SplatNet3Monitor extends EmbeddedLoop {
     async handleError(err: Error) {
         const result = await this.discord_presence.handleError(err as Error);
         if (result === ErrorResult.RETRY) return LoopResult.OK_SKIP_INTERVAL;
+        if (result === ErrorResult.DEFER) return LoopResult.DEFER_NEXT_UPDATE;
 
         this.friend = null;
         this.discord_presence.refreshPresence();
@@ -341,17 +343,20 @@ export function callback(activity: DiscordActivity, game: Game, context?: Discor
                 ' - ' + setting.vsRule.name : '') +
             (friend.onlineState === FriendOnlineState.VS_MODE_MATCHING ? ' (matching)' : '');
 
-        if (friend.vsMode.id === 'VnNNb2RlLTg=' && fest?.tricolorStage) {
-            const tricolour_stage_image = new URL(fest.tricolorStage.image.url);
-            const match = tricolour_stage_image.pathname.match(/^\/resources\/prod\/(.+)$/);
-            const proxy_stage_image =
-                tricolour_stage_image.host === 'splatoon3.ink' ? tricolour_stage_image.href :
-                match ? 'https://splatoon3.ink/assets/splatnet/' + match[1] :
-                null;
-
-            if (proxy_stage_image) {
-                activity.setLargeImage(proxy_stage_image, fest.tricolorStage.name);
-            }
+        // It seems there can be multiple Tricolour Stages in the schedule now?
+        // Currently we show the first two (I'm pretty sure there can only be a max of 2)
+        if (friend.vsMode.id === 'VnNNb2RlLTg=' && fest?.tricolorStages && fest.tricolorStages.length > 0) {
+            const stage_ids = fest.tricolorStages.slice(0, 2).map(s => s.id);
+            const stage_names = fest.tricolorStages.slice(0, 2).map(s => s.name);
+            
+            const params: Record<string, string> = {
+                v: '2022092400',
+            };
+            
+            if (stage_ids.length > 0) params.a = stage_ids[0];
+            if (stage_ids.length > 1) params.b = stage_ids[1];
+            
+            activity.setLargeImage('https://fancy.org.uk/api/nxapi/s3/image?' + new URLSearchParams(params).toString(), stage_names.join('/'));
         }
 
         if (setting) {
@@ -403,7 +408,7 @@ export function callback(activity: DiscordActivity, game: Game, context?: Discor
 
         if (setting) {
             const coop_stage_image = new URL(setting.coopStage.image.url);
-            const match = coop_stage_image.pathname.match(/^\/resources\/prod\/(.+)$/);
+            const match = coop_stage_image.pathname.match(/\/resources\/prod\/(.+)$/);
             const proxy_stage_image =
                 coop_stage_image.host === 'splatoon3.ink' ? coop_stage_image.href :
                 match ? 'https://splatoon3.ink/assets/splatnet/' + match[1] :

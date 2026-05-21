@@ -7,7 +7,7 @@ import express, { Request, Response } from 'express';
 import { fetch } from 'undici';
 import * as persist from 'node-persist';
 import mimetypes from 'mime-types';
-import { BankaraMatchSetting_schedule, CoopRule, CoopSetting_schedule, DetailFestRecordDetailResult, DetailVotingStatusResult, FestMatchSetting_schedule, FestState, FestTeam_schedule, FestTeam_votingStatus, FestVoteState, Fest_schedule, FriendListResult, FriendOnlineState, Friend_friendList, GraphQLSuccessResponse, KnownRequestId, LeagueMatchSetting_schedule, RegularMatchSetting_schedule, StageScheduleResult, XMatchSetting_schedule } from 'splatnet3-types/splatnet3';
+import { BankaraMatchSetting_schedule, CoopRule, CoopSetting_schedule, DetailFestRecordDetailResult, DetailVotingStatusResult, FestMatchSetting_schedule, FestState, FestTeam_schedule, FestTeam_votingStatus, FestVoteState, Fest_schedule, FriendListResult, FriendOnlineState, Friend_friendList, GraphQLSuccessResponse, KnownRequestId, LeagueMatchSetting_schedule, RegularMatchSetting_schedule, RequestId, StageScheduleResult, XMatchSetting_schedule } from 'splatnet3-types/splatnet3';
 import FestRecordQuery_c8660a6 from 'splatnet3-types/graphql/c8660a636e73dcbf55c12932bc301b1c9db2aa9a78939ff61bf77a0ea8ff0a88';
 import type { Arguments as ParentArguments } from '../cli.js';
 import { git, product, version } from '../util/product.js';
@@ -173,7 +173,7 @@ export async function handler(argv: ArgumentsCamelCase<Arguments>) {
         return argv.splatnet3ProxyUrl ?
             SplatNet3ProxyUser.create(argv.splatnet3ProxyUrl, token) :
             SplatNet3ApiUser.create(storage, token, argv.zncProxyUrl);
-    }) : null;
+    })  : null;
 
     const image_proxy_path = {
         baas: path.join(argv.dataPath, 'presence-server-resources', 'baas'),
@@ -212,7 +212,7 @@ export async function handler(argv: ArgumentsCamelCase<Arguments>) {
         const update_interval_fest_voting_status_record = 60 * 60 * 1000; // 60 minutes
 
         const recordFestVotes = async (is_force_early = false) => {
-            const users = await Promise.all(user_naids.map(id => server.getSplatNet3User(id)));
+            const users = await Promise.all(user_naids_splatnet3.map(id => server.getSplatNet3User(id)));
 
             debug('Checking for new fest votes to record', is_force_early);
 
@@ -415,7 +415,7 @@ class SplatNet3ApiUser extends SplatNet3User {
         }
 
         await this.update('fest_records', async () => {
-            this.fest_records = await this.splatnet.persistedQuery<FestRecordResult>('2e2faf16315ace9e4bc83cf11d5a2598292d36c9192a7ab1bf758d2f8fee2870', {});
+            this.fest_records = await this.splatnet.getFestRecords();
         }, this.update_interval_schedules);
 
         const current_or_upcoming_fest = this.fest_records!.data.festRecords.edges.find(edge =>
@@ -424,7 +424,7 @@ class SplatNet3ApiUser extends SplatNet3User {
 
         const fest_detail = await this.getFestDetailData(current_or_upcoming_fest.id);
 
-        return fest_detail.data.fest;
+        return fest_detail.data.fest
     }
 
     async getFestDetailData(id: string) {

@@ -68,7 +68,10 @@ export async function dumpFestRecords(splatnet: SplatNet3Api, directory: string,
 
     const skipped = [];
 
-    for (const fest_record of [...records.data.festRecords.nodes].reverse()) {
+    // Nintendo has updated fest records to be sorted into edges, and then a node in each edge.
+    // Previously we iterated over the nodes directly, but now we need to iterate over the edges and then get the node from each edge.
+    for (const fest_edge of [...records.data.festRecords.edges].reverse()) {
+        const fest_record = fest_edge.node;
         // Fest-EU:JUEA-00001
         const id_str = Buffer.from(fest_record.id, 'base64').toString() || fest_record.id;
         const match = id_str.match(/^Fest-([A-Z]{2}):(([A-Z]+)-(\d+))$/);

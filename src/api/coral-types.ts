@@ -67,7 +67,7 @@ export interface AccountLoginParameter {
 
 /** /v3/Account/Login */
 export interface AccountLogin {
-    user: CurrentUser;
+    user: CurrentUser<true>;
     webApiServerCredential: {
         accessToken: string;
         expiresIn: number;
@@ -80,6 +80,18 @@ export interface AccountLogin {
 
 /** /v3/Account/GetToken, /v3/Extension/Account/GetToken */
 export type AccountToken = AccountLogin;
+
+/** /v4/Account/Login */
+export interface AccountLogin_4 {
+    user: CurrentUser<false>;
+    webApiServerCredential: {
+        accessToken: string;
+        expiresIn: number;
+    };
+}
+
+/** /v4/Account/GetToken, /v4/Extension/Account/GetToken */
+export type AccountToken_4 = AccountLogin_4;
 
 export interface AccountTokenParameter {
     naIdToken: string;
@@ -169,6 +181,7 @@ export interface Friend {
 export interface Friend_4 extends Friend {
     isOnlineNotificationEnabled: boolean;
     presence: PresenceOnline_4 | PresenceOffline;
+    note: string;
 }
 
 export interface FriendRoute {
@@ -177,21 +190,37 @@ export interface FriendRoute {
     userName: string;
     shopUri: string;
     imageUri: string;
-    // if not IN_APP all other properties are empty strings
+    // if not IN_APP/NINTENDO_ACCOUNT all other properties are empty strings
     channel: FriendRouteChannel;
 }
 
 export enum FriendRouteChannel {
     /** Added from friend code lookup on a Switch console or using coral */
     FRIEND_CODE = 'FRIEND_CODE',
-    /** Added from users you've played with */
-    IN_APP = 'IN_APP',
     /** Added from search for local users */
     NX_FACED = 'NX_FACED',
+    /**
+     * Added from users you've played with
+     * Shows the application details (appName, shopUri, imageUri) and in-game name (userName)
+     */
+    IN_APP = 'IN_APP',
+    /**
+     * Added from friend suggestions for smart device game friends linked to the same Nintendo Account
+     * Shows the client name (FriendRoute.appName)
+     */
+    NINTENDO_ACCOUNT = 'NINTENDO_ACCOUNT',
     '3DS' = '3DS',
-
-    // Wii U, Facebook, Twitter suggestions?
+    NNID = 'NNID',
+    TWITTER = 'TWITTER',
+    FACEBOOK = 'FACEBOOK',
+    WECHAT = 'WECHAT',
+    /** Added from GameChat */
+    CAMPUS = 'CAMPUS',
 }
+
+export type CreateFriendRequestChannel =
+    FriendRouteChannel.FRIEND_CODE |
+    FriendRouteChannel.CAMPUS;
 
 export interface Presence {
     state: PresenceState;
@@ -347,7 +376,7 @@ export interface User {
 }
 
 /** /v4/User/ShowSelf */
-export interface CurrentUser {
+export interface CurrentUser<WithNintendoAccount extends boolean = true> {
     id: number;
     nsaId: string;
     imageUri: string;
@@ -356,17 +385,12 @@ export interface CurrentUser {
     supportId: string;
     isChildRestricted: boolean;
     etag: string;
-    links: {
-        nintendoAccount: {
-            membership: {
-                active: boolean;
-            };
-        };
-        friendCode: {
-            regenerable: boolean;
-            regenerableAt: number;
-            id: string;
-        };
+    links: (boolean extends WithNintendoAccount ? {
+        nintendoAccount?: CurrentUserNintendoAccountLink;
+    } : true extends WithNintendoAccount ? {
+        nintendoAccount: CurrentUserNintendoAccountLink;
+    } : {}) & {
+        friendCode: CurrentUserFriendCodeLink;
     };
     permissions: {
         playLog: PlayLogPermissions;
@@ -374,6 +398,17 @@ export interface CurrentUser {
         friendRequestReception: boolean;
     };
     presence: PresenceOnline_4 | PresenceOffline;
+}
+
+export interface CurrentUserNintendoAccountLink {
+    membership: {
+        active: boolean;
+    };
+}
+export interface CurrentUserFriendCodeLink {
+    regenerable: boolean;
+    regenerableAt: number;
+    id: string;
 }
 
 export enum PlayLogPermissions {
@@ -624,6 +659,8 @@ export enum FeedbackTopic {
 // - /v1/Voip/Mute
 // - /v5/Chat/Show
 // - /v5/Chat/List
+// - /v5/Chat/Member/Show
+// - /v5/Chat/FriendCandidate/List
 // - /v1/Support/ReportUser
 //
 //   Also, announcement types other than OPERATION and FRIEND_REQUEST

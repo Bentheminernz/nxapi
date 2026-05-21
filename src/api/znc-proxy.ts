@@ -114,6 +114,15 @@ export default class ZncProxyApi extends AbstractCoralApi implements CoralApiInt
         return createResult(result, result.friend);
     }
 
+    async updateFriendNote(nsa_id: string, note: string) {
+        if (note.length > 20) throw new TypeError('Friend note cannot be longer than 20 characters');
+
+        const result = await this.fetchProxyApi('friend/' + nsa_id, 'PATCH', JSON.stringify({
+            note,
+        }));
+        return createResult(result, {});
+    }
+
     async addFavouriteFriend(nsa_id: string) {
         const result = await this.fetchProxyApi('friend/' + nsa_id, 'PATCH', JSON.stringify({
             isFavoriteFriend: true,
@@ -175,7 +184,7 @@ export default class ZncProxyApi extends AbstractCoralApi implements CoralApiInt
     // }
 
     async getCurrentUser() {
-        const result = await this.fetchProxyApi<{user: CurrentUser}>('user');
+        const result = await this.fetchProxyApi<{user: CurrentUser<true> | CurrentUser<false>}>('user');
         return createResult(result, result.user);
     }
 
@@ -338,7 +347,7 @@ export async function getPresenceFromUrl(presence_url: string, useragent?: strin
 
     const data = await response.json() as PresenceUrlResponse;
 
-    const user: CurrentUser | Friend | Friend_4 | undefined =
+    const user: CurrentUser<true> | CurrentUser<false> | Friend | Friend_4 | undefined =
         'user' in data ? data.user :
         'friend' in data ? data.friend :
         'nsaId' in data ? data :

@@ -19,10 +19,10 @@ import { CREDITS_NOTICE, GITLAB_URL, LICENCE_NOTICE } from '../../common/constan
 import { checkUpdates, UpdateCacheData } from '../../common/update.js';
 import Users, { CoralUser } from '../../common/users.js';
 import createDebug from '../../util/debug.js';
-import { dev, dir, git, release, version } from '../../util/product.js';
+import { dev, dir, embedded_nxapi_auth_app_client_id, git, release, version } from '../../util/product.js';
 import { addUserAgent } from '../../util/useragent.js';
 import { initStorage, paths } from '../../util/storage.js';
-import { ClientAssertionProvider, NXAPI_AUTH_APP_CLIENT_ID, NXAPI_AUTH_APP_SCOPE, setClientAssertionProvider } from '../../util/nxapi-auth.js';
+import { NxapiClientAssertionProvider, setClientAssertionProvider } from '../../util/nxapi-auth.js';
 import createI18n, { languages } from '../i18n/index.js';
 import { CoralApiInterface } from '../../api/coral.js';
 import { StatusUpdateIdentifierSymbol, StatusUpdateMonitor, StatusUpdateNotify, StatusUpdateResult, StatusUpdateSubscriber } from '../../common/status.js';
@@ -51,9 +51,16 @@ enum LoginItemType {
     NOT_SUPPORTED,
 }
 const login_item_type: LoginItemType =
-    process.platform === 'darwin' ? LoginItemType.NATIVE :
+    process.platform === 'darwin' ?
+        // macOS 13+ does not support open as hidden
+        parseInt(process.getSystemVersion().split('.', 1)[0]) >= 13 ?
+            LoginItemType.NATIVE_PARTIAL : LoginItemType.NATIVE :
     process.platform === 'win32' ? LoginItemType.NATIVE_PARTIAL :
     LoginItemType.NOT_SUPPORTED;
+
+const was_opened_at_login = process.platform === 'darwin' ?
+    app.getLoginItemSettings(login_item_options).wasOpenedAtLogin :
+    process.argv.includes('--app-open-at-login=1');
 
 debug('Protocol registration options', protocol_registration_options);
 debug('Login item registration options', LoginItemType[login_item_type], login_item_options);
@@ -147,7 +154,7 @@ function setAboutPanelOptions(i18n?: i18n) {
         applicationVersion: process.platform === 'darwin' ? version : version +
             (!release ? '-' + (git?.revision.substr(0, 8) ?? '?') : ''),
         version: git?.revision.substr(0, 8) ?? '?',
-        authors: ['Samuel Elliott'],
+        authors: ['Ellie'],
         website: GITLAB_URL,
         credits: (i18n?.t('app:credits') ?? CREDITS_NOTICE) +
             (language?.authors.length ? '\n\n' + i18n!.t('app:translation_credits', {
@@ -168,9 +175,12 @@ export async function init() {
     initGlobals();
     addUserAgent('nxapi-app (Chromium ' + process.versions.chrome + '; Electron ' + process.versions.electron + ')');
 
-    if (NXAPI_AUTH_APP_CLIENT_ID) {
-        setClientAssertionProvider(new ClientAssertionProvider(NXAPI_AUTH_APP_CLIENT_ID, undefined,
-            NXAPI_AUTH_APP_SCOPE));
+    if (embedded_nxapi_auth_app_client_id) {
+        setClientAssertionProvider(new NxapiClientAssertionProvider(embedded_nxapi_auth_app_client_id, undefined,
+            'ca:gf ca:er ca:dr'));
+    } else if (process.env.NXAPI_AUTH_CLIENT_ID) {
+        setClientAssertionProvider(new NxapiClientAssertionProvider(process.env.NXAPI_AUTH_CLIENT_ID, undefined,
+            process.env.NXAPI_AUTH_SCOPE ?? 'ca:gf ca:er ca:dr'));
     }
 
     setAboutPanelOptions();
@@ -271,7 +281,7 @@ export async function init() {
 
     const should_hide =
         login_item_type === LoginItemType.NATIVE ? app.getLoginItemSettings(login_item_options).wasOpenedAsHidden :
-        process.argv.includes('--app-open-at-login=1') && (await appinstance.store.getLoginItem()).startup_hidden;
+        was_opened_at_login && (await appinstance.store.getLoginItem()).startup_hidden;
 
     if (!should_hide) {
         appinstance.showMainWindow();
@@ -458,7 +468,6 @@ export class Store extends EventEmitter {
         }
 
         const startup_options: SavedStartupOptions | undefined = await this.storage.getItem('StartupOptions');
-        const was_opened_at_login = process.argv.includes('--app-open-at-login=1');
 
         if (login_item_type === LoginItemType.NATIVE_PARTIAL) {
             // Partial native support

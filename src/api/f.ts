@@ -6,13 +6,16 @@ import createDebug from '../util/debug.js';
 import { timeoutSignal } from '../util/misc.js';
 import { getUserAgent } from '../util/useragent.js';
 import { client_assertion_provider, client_auth_provider, ClientAssertionProviderInterface } from '../util/nxapi-auth.js';
-import { ZNCA_VERSION } from './coral.js';
+import { ZNCA_API_COMPATIBILITY_VERSION } from './coral.js';
 import { AccountLoginParameter, AccountTokenParameter, WebServiceTokenParameter } from './coral-types.js';
 
 const debugFlapg = createDebug('nxapi:api:flapg');
 const debugImink = createDebug('nxapi:api:imink');
 const debugZncaApi = createDebug('nxapi:api:znca-api');
 const debugZncaAuth = createDebug('nxapi:api:znca-auth');
+
+const debugZncaApiWarning = createDebug('nxapi:api:znca-api');
+debugZncaApiWarning.enabled = true;
 
 export abstract class ZncaApi {
     constructor(
@@ -238,6 +241,11 @@ export interface AndroidZncaEncryptRequestRequest {
     token: string | null;
     data: string;
 }
+export interface AndroidZncaEncryptRequestResponse {
+    data: string;
+
+    warnings?: {error: string; error_message: string}[];
+}
 
 export interface AndroidZncaDecryptResponseRequest {
     data: string;
@@ -246,6 +254,8 @@ export interface AndroidZncaDecryptResponseRequest {
 export interface AndroidZncaDecryptResponseResponse {
     data: string;
     nsa_assertion?: string | null;
+
+    warnings?: {error: string; error_message: string}[];
 }
 
 export interface AndroidZncaFError {
@@ -345,6 +355,7 @@ export class ZncaApiNxapi extends ZncaApi implements RequestEncryptionProvider {
         this.auth = auth;
 
         this.headers.set('User-Agent', getUserAgent(useragent));
+        this.headers.append('X-znca-Client-Version', ZNCA_API_COMPATIBILITY_VERSION);
     }
 
     static create(
@@ -384,7 +395,6 @@ export class ZncaApiNxapi extends ZncaApi implements RequestEncryptionProvider {
         headers.set('Accept', 'application/json');
         if (this.app?.platform) headers.append('X-znca-Platform', this.app.platform);
         if (this.app?.version) headers.append('X-znca-Version', this.app.version);
-        if (ZNCA_VERSION) headers.append('X-znca-Client-Version', ZNCA_VERSION);
         if (this.auth?.token) headers.append('Authorization', 'Bearer ' + this.auth.token.token);
 
         const [signal, cancel] = timeoutSignal();
@@ -447,10 +457,9 @@ export class ZncaApiNxapi extends ZncaApi implements RequestEncryptionProvider {
 
         const headers = new Headers(this.headers);
         headers.set('Content-Type', 'application/json');
-        headers.set('Accept', 'application/octet-stream');
+        headers.set('Accept', 'application/json');
         if (this.app?.platform) headers.append('X-znca-Platform', this.app.platform);
         if (this.app?.version) headers.append('X-znca-Version', this.app.version);
-        if (ZNCA_VERSION) headers.append('X-znca-Client-Version', ZNCA_VERSION);
         if (this.auth?.token) headers.append('Authorization', 'Bearer ' + this.auth.token.token);
 
         const [signal, cancel] = timeoutSignal();
@@ -473,12 +482,19 @@ export class ZncaApiNxapi extends ZncaApi implements RequestEncryptionProvider {
             throw err;
         }
 
-        const encrypted_data = new Uint8Array(await response.arrayBuffer());
+        const result = await response.json() as AndroidZncaEncryptRequestResponse;
+        const encrypted_data = Buffer.from(result.data, 'base64url');
 
-        const result = defineResponse(encrypted_data, response);
+        if (result.warnings?.length) {
+            for (const error of result.warnings) {
+                debugZncaApiWarning('received warning from encrypt-request %s %o', url, error);
+            }
+        }
+
+        const encrypted_data_result = defineResponse(encrypted_data, response);
 
         return {
-            data: result,
+            data: encrypted_data_result,
         };
     }
 
@@ -504,7 +520,6 @@ export class ZncaApiNxapi extends ZncaApi implements RequestEncryptionProvider {
         headers.set('Accept', request_nsa_assertion ? 'application/json' : 'text/plain');
         if (this.app?.platform) headers.append('X-znca-Platform', this.app.platform);
         if (this.app?.version) headers.append('X-znca-Version', this.app.version);
-        if (ZNCA_VERSION) headers.append('X-znca-Client-Version', ZNCA_VERSION);
         if (this.auth?.token) headers.append('Authorization', 'Bearer ' + this.auth.token.token);
 
         const [signal, cancel] = timeoutSignal();
@@ -592,10 +607,15 @@ export class NxapiZncaAuth {
             auth.client_credentials = {
                 id: process.env.NXAPI_ZNCA_API_CLIENT_ID,
             };
-        } else if (client_auth_provider && 'id' in client_auth_provider) {
+        } else if (client_auth_provider && 'secret' in client_auth_provider) {
             auth.client_credentials = {
                 id: client_auth_provider.id,
                 secret: client_auth_provider.secret,
+            };
+            scope = client_auth_provider.scope;
+        } else if (client_auth_provider && 'id' in client_auth_provider) {
+            auth.client_credentials = {
+                id: client_auth_provider.id,
             };
             scope = client_auth_provider.scope;
         } else if (client_auth_provider && 'create' in client_auth_provider) {

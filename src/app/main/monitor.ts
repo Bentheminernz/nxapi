@@ -69,6 +69,9 @@ export class PresenceMonitorManager {
                 defaultId: 0,
             });
 
+            const show_error_alerts: boolean = await this.app.store.storage.getItem('ShowErrorAlertsPreference') ?? false;
+            if (!show_error_alerts) return ErrorResult.DEFER;
+
             if (response === 1) {
                 return ErrorResult.RETRY;
             }
@@ -396,6 +399,9 @@ export class PresenceMonitorManager {
             return LoopResult.OK;
         }
 
+        const show_error_alerts: boolean = await this.app.store.storage.getItem('ShowErrorAlertsPreference') ?? false;
+        if (!show_error_alerts) return LoopResult.DEFER_NEXT_UPDATE;
+
         const {response} = await showErrorDialog({
             message: err.name + ' updating presence monitor',
             error: err,
@@ -568,7 +574,7 @@ export class ElectronNotificationManager extends NotificationManager {
         this.t = i18n.getFixedT(null, 'notifications');
     }
 
-    async onFriendOnline(friend: CurrentUser | Friend, prev?: CurrentUser | Friend, naid?: string, ir?: boolean) {
+    async onFriendOnline(friend: CurrentUser<false> | Friend, prev?: CurrentUser<false> | Friend, naid?: string, ir?: boolean) {
         const currenttitle = friend.presence.game as PresenceGame;
 
         new Notification({
@@ -579,7 +585,7 @@ export class ElectronNotificationManager extends NotificationManager {
         }).show();
     }
 
-    async onFriendOffline(friend: CurrentUser | Friend, prev?: CurrentUser | Friend, naid?: string, ir?: boolean) {
+    async onFriendOffline(friend: CurrentUser<false> | Friend, prev?: CurrentUser<false> | Friend, naid?: string, ir?: boolean) {
         new Notification({
             title: friend.name,
             body: this.t('offline')!,
@@ -587,7 +593,7 @@ export class ElectronNotificationManager extends NotificationManager {
         }).show();
     }
 
-    async onFriendPlayingChangeTitle(friend: CurrentUser | Friend, prev?: CurrentUser | Friend, naid?: string, ir?: boolean) {
+    async onFriendPlayingChangeTitle(friend: CurrentUser<false> | Friend, prev?: CurrentUser<false> | Friend, naid?: string, ir?: boolean) {
         const currenttitle = friend.presence.game as PresenceGame;
 
         new Notification({
@@ -598,7 +604,7 @@ export class ElectronNotificationManager extends NotificationManager {
         }).show();
     }
 
-    async onFriendTitleStateChange(friend: CurrentUser | Friend, prev?: CurrentUser | Friend, naid?: string, ir?: boolean) {
+    async onFriendTitleStateChange(friend: CurrentUser<false> | Friend, prev?: CurrentUser<false> | Friend, naid?: string, ir?: boolean) {
         const currenttitle = friend.presence.game as PresenceGame;
 
         new Notification({

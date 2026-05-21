@@ -28,6 +28,9 @@ export function builder(yargs: Argv<ParentArguments>) {
     }).option('battles', {
         describe: 'Include regular/ranked/private/festival battle results',
         type: 'boolean',
+    }).option('side-order', {
+        describe: 'Include side order results',
+        type: 'boolean',
     }).option('coop', {
         describe: 'Include coop (Salmon Run) results',
         type: 'boolean',
@@ -45,11 +48,11 @@ export function builder(yargs: Argv<ParentArguments>) {
 type Arguments = YargsArguments<ReturnType<typeof builder>>;
 
 export async function handler(argv: ArgumentsCamelCase<Arguments>) {
-    const _all = [argv.battles, argv.coop];
+    const _all = [argv.battles, argv.coop, argv.sideOrder];
     const _default = !_all.find(f => f === true);
 
     if (!_all.some(f => f ?? _default)) {
-        throw new Error('Enable one of --battles or --coop');
+        throw new Error('Enable one of --battles, --coop, or --side-order');
     }
 
     const storage = await initStorage(argv.dataPath);
@@ -68,6 +71,9 @@ export async function handler(argv: ArgumentsCamelCase<Arguments>) {
     }
     if (argv.coop ?? _default) {
         await dumpCoopResults(splatnet, directory);
+    }
+    if (argv.sideOrder ?? _default) {
+        await dumpSideOrderResults(splatnet, directory);
     }
 
     if (argv.includeHistory) {
@@ -305,3 +311,90 @@ export async function dumpCoopResults(
         downloaded,
     };
 }
+
+export async function dumpSideOrderResults(
+    splatnet: SplatNet3Api, directory: string
+) {
+    debug('Fetching side order results');
+    console.warn('Fetching side order results');
+
+    const [challenge, color_chip, palette, enemy] = await Promise.all([
+        splatnet.getSideOrderRecordChallenge(),
+        splatnet.getSideOrderRecordColorChip(),
+        splatnet.getSideOrderRecordPalette(),
+        splatnet.getSideOrderRecordEnemy(),
+    ]);
+
+    const filename = 'splatnet3-side-order-summary-' + Date.now() + '.json';
+    const file = path.join(directory, filename);
+
+    debug('Writing %s', filename);
+    await fs.writeFile(file, JSON.stringify({
+        challenge: {
+            result: challenge.data.sideOrderRecord,
+            query: challenge[RequestIdSymbol],
+            be_version: challenge[ResponseSymbol].headers.get('x-be-version'),
+        },
+        color_chip: {
+            result: color_chip.data.sideOrderRecord,
+            query: color_chip[RequestIdSymbol],
+            be_version: color_chip[ResponseSymbol].headers.get('x-be-version'),
+        },
+        palette: {
+            result: palette.data.sideOrderRecord,
+            query: palette[RequestIdSymbol],
+            be_version: palette[ResponseSymbol].headers.get('x-be-version'),
+        },
+        enemy: {
+            result: enemy.data.sideOrderRecord,
+            query: enemy[RequestIdSymbol],
+            be_version: enemy[ResponseSymbol].headers.get('x-be-version'),
+        },
+        app_version: splatnet.version,
+    }, null, 4) + '\n', 'utf-8');
+
+    const downloaded = [];
+    const skipped = [];
+
+    for (const tryResult of challenge.data.sideOrderRecord.tryResults.nodes.reverse()) {
+        const id_str = Buffer.from(tryResult.id, 'base64').toString() || tryResult.id;
+        const match = id_str.match(/^SideOrderTryResult-(u-[0-9a-z]{20}):([A-Z_]+):(\d+)$/);
+        const id = match ? match[1] + '-' + match[3] : id_str;
+
+        const filename = 'splatnet3-side-order-try-result-' + id + '-' +
+            splatnet.getPersistedQueryId(RequestId.SideOrderChallengeDetailQuery) + '.json';
+        const file = path.join(directory, filename);
+
+        try {
+            await fs.stat(file);
+            skipped.push(tryResult.id);
+        } catch (err) {
+            debug('Fetching side order try result %s', id);
+            console.warn('Fetching side order try result %s', id);
+            const result = await splatnet.getSideOrderTryResult(tryResult.id);
+
+            debug('Writing %s', filename);
+            await fs.writeFile(file, JSON.stringify({
+                result: result.data.node,
+                query: result[RequestIdSymbol],
+                app_version: splatnet.version,
+                be_version: result[ResponseSymbol].headers.get('x-be-version'),
+            }, null, 4) + '\n', 'utf-8');
+
+            downloaded.push(tryResult.id);
+        }
+    }
+
+    if (skipped.length) {
+        if (skipped.length === 1) debug('Skipped side order try result %s, file already exist', skipped[0]);
+        else debug('Skipped %d side order try results, files already exist', skipped.length);
+    }
+
+    return {
+        challenge,
+        color_chip,
+        palette,
+        enemy,
+        downloaded,
+    };
+};
