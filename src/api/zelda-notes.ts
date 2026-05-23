@@ -1,6 +1,8 @@
 import createDebug from '../util/debug.js';
 import { CoralApiInterface, NintendoAccountUserCoral } from './coral.js';
 import { getSetCookies } from 'undici';
+import { decodeTotkProfileRsc } from 'zelda-notes-types/rsc';
+import type { TotkProfile } from 'zelda-notes-types';
 
 const debug = createDebug('nxapi:api:zelda-notes');
 
@@ -71,12 +73,14 @@ export default class ZeldaNotesApi {
         return a5_token;
     }
 
-    /** Play Data */
-    async getTotkPlayData() {
-        return this.fetchRSC('/totk/profile', 'GET', undefined, {
+    /** / -> /totk/profile */
+    async getTotkPlayData(): Promise<TotkProfile> {
+        const data = await  this.fetchRSC('/totk/profile', 'GET', undefined, {
             'Cookie': `a5_token=${this.a5_token}; lang=en-GB;`,
             'rsc': 1
         });
+
+        return decodeTotkProfileRsc(data);
     }
 
     static async loginWithCoral(coral: CoralApiInterface, user: NintendoAccountUserCoral) {
