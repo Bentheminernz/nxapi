@@ -1,13 +1,15 @@
 import createDebug from '../util/debug.js';
 import { CoralApiInterface, NintendoAccountUserCoral } from './coral.js';
 import { getSetCookies } from 'undici';
-import { decodeTotkProfileRsc } from 'zelda-notes-types/rsc';
-import type { TotkProfile } from 'zelda-notes-types';
+import { decodeTotkProfileRsc, decodeTotkAmiiboRsc, decodeTotkAmiiboResponseRsc, decodeTotkProfileAchievementDetailRsc } from 'zelda-notes-types/rsc';
+import type { TotkProfile, TotkAmiibo, TotkProfileAchievementId, TotkProfileAchievementDetailResponse } from 'zelda-notes-types/types';
+import { getLatestDeployment } from 'zelda-notes-types/deployments';
 
 const debug = createDebug('nxapi:api:zelda-notes');
 
 export const ZELDA_NOTES_WEBSERVICE_ID = 5935781783175168
 export const ZELDA_NOTES_WEBSERVICE_URL = 'https://api.lp1.87abc152.srv.nintendo.net';
+const LATEST_DEPLOYMENT = getLatestDeployment();
 
 export default class ZeldaNotesApi {
     a5_token: string | null = null;
@@ -37,15 +39,20 @@ export default class ZeldaNotesApi {
             method,
             headers: Object.assign({
                 'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148',
-            }, headers)
+            }, headers),
+            body: body ? JSON.stringify(body) : undefined
         });
-        return response.text()
+        debug('fetchRSC request', { url, method, headers, body: body ? JSON.stringify(body) : undefined });
+
+        const responseText = await response.text();
+        debug('response: %s', responseText);
+        return responseText;
     }
     
     /** * */
     async getA5Token(GWT: string): Promise<string> {
         const url = ZELDA_NOTES_WEBSERVICE_URL + '/auth';
-        const opts: RequestInit = {
+        const opts = {
             method: 'GET',
             headers: {
                 'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148',
@@ -53,7 +60,7 @@ export default class ZeldaNotesApi {
             }
         };
 
-        debug('zelda auth request', { url, method: opts.method, headers: opts.headers, body: opts.body });
+        debug('zelda auth request', { url, method: opts.method, headers: opts.headers });
 
         const response = await fetch(url, opts);
 
@@ -74,13 +81,52 @@ export default class ZeldaNotesApi {
     }
 
     /** / -> /totk/profile */
-    async getTotkPlayData(): Promise<TotkProfile> {
-        const data = await  this.fetchRSC('/totk/profile', 'GET', undefined, {
+    // TODO: Add next router state tree
+    async getTotkProfileData(): Promise<TotkProfile> {
+        const data = await this.fetchRSC('/totk/profile', 'GET', undefined, {
             'Cookie': `a5_token=${this.a5_token}; lang=en-GB;`,
             'rsc': 1
         });
 
         return decodeTotkProfileRsc(data);
+    }
+
+    /** / -> /totk/profile/achievement/{achievementId} */
+    async getTotkAchievementData(achievementId: TotkProfileAchievementId): Promise<TotkProfileAchievementDetailResponse> {
+        const data = await this.fetchRSC(`/totk/profile/achievement/${achievementId}`, 'GET', undefined, {
+            'Cookie': `a5_token=${this.a5_token}; lang=en-GB;`,
+            'next-router-state-tree': LATEST_DEPLOYMENT.routes.getTotkAchievementDetail.stateTree({ achievementId }),
+            'rsc': 1
+        });
+
+        return decodeTotkProfileAchievementDetailRsc(data);
+    }
+
+    /** / -> /totk/amiibo */
+    async getTotkAmiiboData(): Promise<TotkAmiibo[]> {
+        const data = await this.fetchRSC('/totk/amiibo', 'GET', undefined, {
+            'Cookie': `a5_token=${this.a5_token}; lang=en-GB;`,
+            'next-router-state-tree': LATEST_DEPLOYMENT.routes.getTotkAmiibo.stateTree,
+            'rsc': 1
+        });
+
+        return decodeTotkAmiiboResponseRsc(data).data;
+    }
+
+    /** / -> /totk/amiibo/ -> /totk/amiibo/{id}/zoom -> tap-to-refresh */
+    async getSpecificTotkAmiiboData(amiiboId: string): Promise<TotkAmiibo> {
+        // This API doesn't use RSC, it actually uses a Server Action Response (SAR) but, 
+        // the response is still encoded in the same way as the RSC responses so we can reuse the same decoder
+        const data = await this.fetchRSC(`/totk/amiibo/${amiiboId}`, 'POST',
+            ["1", amiiboId],
+            {
+                'Cookie': `a5_token=${this.a5_token}; lang=en-GB;`,
+                'next-action': LATEST_DEPLOYMENT.actions.getTotkAmiiboDetail.action,
+                'next-router-state-tree': LATEST_DEPLOYMENT.actions.getTotkAmiiboDetail.stateTree({ id: amiiboId }),
+            }
+        );
+
+        return decodeTotkAmiiboRsc(data).data;
     }
 
     static async loginWithCoral(coral: CoralApiInterface, user: NintendoAccountUserCoral) {
