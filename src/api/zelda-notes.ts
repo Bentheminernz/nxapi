@@ -1,9 +1,11 @@
 import createDebug from '../util/debug.js';
 import { CoralApiInterface, NintendoAccountUserCoral } from './coral.js';
 import { getSetCookies } from 'undici';
-import { decodeTotkProfileRsc, decodeTotkAmiiboRsc, decodeTotkAmiiboResponseRsc, decodeTotkProfileAchievementDetailRsc } from 'zelda-notes-types/rsc';
+import { decodeTotkProfileRsc, decodeTotkAmiiboRsc, decodeTotkAmiiboResponseRsc, decodeTotkProfileAchievementDetailRsc, decodeTotkPlayReportRsc, decodeTotkSchemaStonesRsc } from 'zelda-notes-types/rsc';
 import type { TotkProfile, TotkAmiibo, TotkProfileAchievementId, TotkProfileAchievementDetailResponse } from 'zelda-notes-types/types';
 import { getLatestDeployment } from 'zelda-notes-types/deployments';
+import { TotkPlayReport } from '../../../zelda-notes/zelda-notes-types/dist/types/TotkPlayReport.js';
+import { TotkSchemaStone } from '../../../zelda-notes/zelda-notes-types/dist/types/TotkSchemaStones.js';
 
 const debug = createDebug('nxapi:api:zelda-notes');
 
@@ -39,6 +41,7 @@ export default class ZeldaNotesApi {
             method,
             headers: Object.assign({
                 'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148',
+                'x-deployment-id': LATEST_DEPLOYMENT.deploymentId,
             }, headers),
             body: body ? JSON.stringify(body) : undefined
         });
@@ -106,7 +109,7 @@ export default class ZeldaNotesApi {
     async getTotkAmiiboData(): Promise<TotkAmiibo[]> {
         const data = await this.fetchRSC('/totk/amiibo', 'GET', undefined, {
             'Cookie': `a5_token=${this.a5_token}; lang=en-GB;`,
-            'next-router-state-tree': LATEST_DEPLOYMENT.routes.getTotkAmiibo.stateTree,
+            'next-router-state-tree': LATEST_DEPLOYMENT.routes.getTotkAmiibo.stateTree(),
             'rsc': 1
         });
 
@@ -127,6 +130,45 @@ export default class ZeldaNotesApi {
         );
 
         return decodeTotkAmiiboRsc(data).data;
+    }
+
+    /** / -> /totk/play-report */
+    async getTotkPlayReport(): Promise<TotkPlayReport> {
+        const data = await this.fetchRSC('/totk/play-report', 'GET', undefined, {
+            'Cookie': `a5_token=${this.a5_token}; lang=en-GB;`,
+            'next-router-state-tree': LATEST_DEPLOYMENT.routes.getTotkPlayReport.stateTree(),
+            'rsc': 1
+        });
+
+        return decodeTotkPlayReportRsc(data);
+    }
+
+    /** / -> /totk/schema-stones/my */
+    async getTotkSchemaStones(): Promise<TotkSchemaStone[]> {
+        const data = await this.fetchRSC('/totk/schema-stones/my', 'GET', undefined, {
+            'Cookie': `a5_token=${this.a5_token}; lang=en-GB;`,
+            'next-router-state-tree': LATEST_DEPLOYMENT.routes.getTotkSchemaStones.stateTree(),
+            'rsc': 1
+        });
+
+        return decodeTotkSchemaStonesRsc(data).data;
+    }
+
+    /** / -> /totk/schema-stones/my -> /totk/schema-stones/my/{schemaStoneId} */
+    async getTotkSchemaStoneShareImage(schemaStoneId: string, lang: string = 'en-GB'): Promise<string> {
+        return `${ZELDA_NOTES_WEBSERVICE_URL}/totk/schema-stones/${schemaStoneId}/shareImage.webp?lang=${lang}`;
+    }
+    
+    /** / -> /totk/schema-stones/my -> /totk/schema-stones/my/{schemaStoneId} -> tap-send-console */
+    async sendTotkSchemaStoneToConsole(schemaStoneId: string) {
+        await this.fetchRSC(`/totk/schema-stones/my/${schemaStoneId}`, 'POST',
+            [[schemaStoneId]],
+            {
+                'Cookie': `a5_token=${this.a5_token}; lang=en-GB;`,
+                'next-action': LATEST_DEPLOYMENT.actions.sendTotkSchemaStoneToConsole.action,
+                'next-router-state-tree': LATEST_DEPLOYMENT.actions.sendTotkSchemaStoneToConsole.stateTree({ schemaStoneId }),
+            }
+        )
     }
 
     static async loginWithCoral(coral: CoralApiInterface, user: NintendoAccountUserCoral) {
