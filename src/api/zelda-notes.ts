@@ -1,8 +1,8 @@
 import createDebug from '../util/debug.js';
 import { CoralApiInterface, NintendoAccountUserCoral } from './coral.js';
 import { getSetCookies } from 'undici';
-import { decodeTotkProfileRsc, decodeTotkAmiiboRsc, decodeTotkAmiiboResponseRsc, decodeTotkProfileAchievementDetailRsc, decodeTotkPlayReportRsc, decodeTotkSchemaStonesRsc } from 'zelda-notes-types/rsc';
-import type { TotkProfile, TotkAmiibo, TotkProfileAchievementId, TotkProfileAchievementDetailResponse } from 'zelda-notes-types/types';
+import { TotkRsc } from 'zelda-notes-types/rsc';
+import type { TotkProfile, TotkAmiibo, TotkProfileAchievementId, TotkProfileAchievementDetailResponse, TotkItemExchangeResponse, TotkVoiceMemoryData } from 'zelda-notes-types/types';
 import { getLatestDeployment } from 'zelda-notes-types/deployments';
 import { TotkPlayReport } from '../../../zelda-notes/zelda-notes-types/dist/types/TotkPlayReport.js';
 import { TotkSchemaStone } from '../../../zelda-notes/zelda-notes-types/dist/types/TotkSchemaStones.js';
@@ -14,6 +14,11 @@ export const ZELDA_NOTES_WEBSERVICE_URL = 'https://api.lp1.87abc152.srv.nintendo
 const LATEST_DEPLOYMENT = getLatestDeployment();
 
 export default class ZeldaNotesApi {
+    onTokenExpired: (() => Promise<string | void>) | null = null;
+
+    // /** @internal */
+    // protected _token_expired = false;
+
     a5_token: string | null = null;
 
     protected constructor(
@@ -36,7 +41,7 @@ export default class ZeldaNotesApi {
 
     async fetchRSC(
         url: string, method = 'GET', body?: unknown, headers?: object
-    ) {
+    ): Promise<string> {
         const response = await fetch(ZELDA_NOTES_WEBSERVICE_URL + url, {
             method,
             headers: Object.assign({
@@ -48,6 +53,24 @@ export default class ZeldaNotesApi {
         debug('fetchRSC request', { url, method, headers, body: body ? JSON.stringify(body) : undefined });
 
         const responseText = await response.text();
+
+        if (responseText.includes('FetchGameWebTokenAndReload')) {
+            debug('Token has expired')
+            // this._token_expired = true;
+
+            if (this.onTokenExpired) {
+                debug('Calling onTokenExpired handler');
+                const newToken = await this.onTokenExpired();
+                if (newToken) {
+                    debug('Received new token from onTokenExpired handler, retrying request');
+                    this.a5_token = newToken;
+                    return this.fetchRSC(url, method, body, headers);
+                } else {
+                    debug('onTokenExpired handler did not return a new token');
+                }
+            }
+        }
+
         debug('response: %s', responseText);
         return responseText;
     }
@@ -86,72 +109,81 @@ export default class ZeldaNotesApi {
     /** / -> /totk/profile */
     // TODO: Add next router state tree
     async getTotkProfileData(): Promise<TotkProfile> {
+        // const route = LATEST_DEPLOYMENT.routes.getTotkPlayReport;
+        // const data = await this.fetchRSC(route.buildUrl(), 'GET', undefined, {
+
         const data = await this.fetchRSC('/totk/profile', 'GET', undefined, {
             'Cookie': `a5_token=${this.a5_token}; lang=en-GB;`,
-            'rsc': 1
+            'rsc': 1,
+            // 'next-router-state-tree': route.stateTree(),
         });
 
-        return decodeTotkProfileRsc(data);
+        return TotkRsc.decodeProfile(data);
     }
 
     /** / -> /totk/profile/achievement/{achievementId} */
     async getTotkAchievementData(achievementId: TotkProfileAchievementId): Promise<TotkProfileAchievementDetailResponse> {
-        const data = await this.fetchRSC(`/totk/profile/achievement/${achievementId}`, 'GET', undefined, {
+        const route = LATEST_DEPLOYMENT.routes.getTotkAchievementDetail;
+        const data = await this.fetchRSC(route.buildUrl({ achievementId }), 'GET', undefined, {
             'Cookie': `a5_token=${this.a5_token}; lang=en-GB;`,
-            'next-router-state-tree': LATEST_DEPLOYMENT.routes.getTotkAchievementDetail.stateTree({ achievementId }),
+            'next-router-state-tree': route.stateTree({ achievementId }),
             'rsc': 1
         });
 
-        return decodeTotkProfileAchievementDetailRsc(data);
+        return TotkRsc.decodeProfileAchievementDetail(data);
     }
 
     /** / -> /totk/amiibo */
     async getTotkAmiiboData(): Promise<TotkAmiibo[]> {
-        const data = await this.fetchRSC('/totk/amiibo', 'GET', undefined, {
+        const route = LATEST_DEPLOYMENT.routes.getTotkAmiibo;
+        const data = await this.fetchRSC(route.buildUrl(), 'GET', undefined, {
             'Cookie': `a5_token=${this.a5_token}; lang=en-GB;`,
-            'next-router-state-tree': LATEST_DEPLOYMENT.routes.getTotkAmiibo.stateTree(),
+            'next-router-state-tree': route.stateTree(),
             'rsc': 1
         });
 
-        return decodeTotkAmiiboResponseRsc(data).data;
+        return TotkRsc.decodeAmiiboResponse(data).data;
     }
 
     /** / -> /totk/amiibo/ -> /totk/amiibo/{id}/zoom -> tap-to-refresh */
     async getSpecificTotkAmiiboData(amiiboId: string): Promise<TotkAmiibo> {
         // This API doesn't use RSC, it actually uses a Server Action Response (SAR) but, 
         // the response is still encoded in the same way as the RSC responses so we can reuse the same decoder
-        const data = await this.fetchRSC(`/totk/amiibo/${amiiboId}`, 'POST',
+        const action = LATEST_DEPLOYMENT.actions.getTotkAmiiboDetail;
+        const data = await this.fetchRSC(action.buildUrl({ id: amiiboId }), 'POST',
             ["1", amiiboId],
             {
                 'Cookie': `a5_token=${this.a5_token}; lang=en-GB;`,
-                'next-action': LATEST_DEPLOYMENT.actions.getTotkAmiiboDetail.action,
-                'next-router-state-tree': LATEST_DEPLOYMENT.actions.getTotkAmiiboDetail.stateTree({ id: amiiboId }),
+                'next-action': action.action,
+                'next-router-state-tree': action.stateTree({ id: amiiboId }),
             }
         );
 
-        return decodeTotkAmiiboRsc(data).data;
+        return TotkRsc.decodeSpecificAmiibo(data).data;
     }
 
     /** / -> /totk/play-report */
     async getTotkPlayReport(): Promise<TotkPlayReport> {
-        const data = await this.fetchRSC('/totk/play-report', 'GET', undefined, {
+        const route = LATEST_DEPLOYMENT.routes.getTotkPlayReport;
+        const data = await this.fetchRSC(route.buildUrl(), 'GET', undefined, {
             'Cookie': `a5_token=${this.a5_token}; lang=en-GB;`,
-            'next-router-state-tree': LATEST_DEPLOYMENT.routes.getTotkPlayReport.stateTree(),
+            'next-router-state-tree': route.stateTree(),
             'rsc': 1
         });
 
-        return decodeTotkPlayReportRsc(data);
+        return TotkRsc.decodePlayReport(data);
     }
 
     /** / -> /totk/schema-stones/my */
     async getTotkSchemaStones(): Promise<TotkSchemaStone[]> {
-        const data = await this.fetchRSC('/totk/schema-stones/my', 'GET', undefined, {
+        const route = LATEST_DEPLOYMENT.routes.getTotkSchemaStones;
+        const data = await this.fetchRSC(route.buildUrl(), 'GET', undefined, {
             'Cookie': `a5_token=${this.a5_token}; lang=en-GB;`,
-            'next-router-state-tree': LATEST_DEPLOYMENT.routes.getTotkSchemaStones.stateTree(),
+            'next-router-state-tree': route.stateTree(),
             'rsc': 1
         });
 
-        return decodeTotkSchemaStonesRsc(data).data;
+        return TotkRsc.decodeSchemaStones(data).data;
     }
 
     /** / -> /totk/schema-stones/my -> /totk/schema-stones/my/{schemaStoneId} */
@@ -161,14 +193,71 @@ export default class ZeldaNotesApi {
     
     /** / -> /totk/schema-stones/my -> /totk/schema-stones/my/{schemaStoneId} -> tap-send-console */
     async sendTotkSchemaStoneToConsole(schemaStoneId: string) {
-        await this.fetchRSC(`/totk/schema-stones/my/${schemaStoneId}`, 'POST',
+        const action = LATEST_DEPLOYMENT.actions.sendTotkSchemaStoneToConsole;
+        await this.fetchRSC(action.buildUrl({ schemaStoneId }), 'POST',
             [[schemaStoneId]],
             {
                 'Cookie': `a5_token=${this.a5_token}; lang=en-GB;`,
-                'next-action': LATEST_DEPLOYMENT.actions.sendTotkSchemaStoneToConsole.action,
-                'next-router-state-tree': LATEST_DEPLOYMENT.actions.sendTotkSchemaStoneToConsole.stateTree({ schemaStoneId }),
+                'next-action': action.action,
+                'next-router-state-tree': action.stateTree({ schemaStoneId }),
             }
         )
+    }
+
+    /** / -> /totk/schema-stones/my -> tap-favourite */
+    async toggleTotkSchemaStoneFavorite(schemaStoneId: string, isFavorite: boolean): Promise<TotkSchemaStone[]> {
+        const action = LATEST_DEPLOYMENT.actions.favouriteTotkSchemaStone;
+        const data = await this.fetchRSC(action.buildUrl(), 'POST',
+            [
+                {
+                    schemaStoneIds: [
+                        schemaStoneId
+                    ],
+                    isFavorite
+                }
+            ],
+            {
+                'Cookie': `a5_token=${this.a5_token}; lang=en-GB;`,
+                'next-action': action.action,
+                'next-router-state-tree': action.stateTree({ schemaStoneId }),
+            }
+        )
+
+        return TotkRsc.decodeSchemaStones(data).data;
+    }
+
+    /** / -> /totk/item-exchange/boxes/my */
+    async getTotkItemExchangeBoxes(): Promise<TotkItemExchangeResponse> {
+        const route = LATEST_DEPLOYMENT.routes.getTotkItemExchangeBoxes;
+        const data = await this.fetchRSC(route.buildUrl(), 'GET', undefined, {
+            'Cookie': `a5_token=${this.a5_token}; lang=en-GB;`,
+            'next-router-state-tree': route.stateTree(),
+            'rsc': 1
+        });
+
+        return TotkRsc.decodeItemBox(data);
+    }
+
+    /** / -> /totk/voice-memories */
+    async getTotkVoiceMemories(): Promise<TotkVoiceMemoryData> {
+        const route = LATEST_DEPLOYMENT.routes.getTotkVoiceMemories;
+        const data = await this.fetchRSC(route.buildUrl(), 'GET', undefined, {
+            'Cookie': `a5_token=${this.a5_token}; lang=en-GB;`,
+            'next-router-state-tree': route.stateTree(),
+            'rsc': 1
+        });
+
+        return TotkRsc.decodeVoiceMemories(data);
+    }
+
+    /** / -> /totk/voice-memories -> tap-on-memory */
+    async getTotkVoiceMemoryAudioUrl(memoryId: string, lang: 'en' | 'fr-FR' | 'fr-CA' | 'es-ES' | 'es-MX' | 'de' | 'it' | 'ru' | 'ja' = 'en'): Promise<string> {
+        return `${ZELDA_NOTES_WEBSERVICE_URL}/static/v1/voice-memory/voice/totk/${lang}/${memoryId}.aac`;
+    }
+
+    /** / -> /totk/voice-memories -> tap-on-memory */
+    async getTotkVoiceMemoryImageUrl(memoryId: string, type: 'thumbnail' | 'player'): Promise<string> {
+        return `${ZELDA_NOTES_WEBSERVICE_URL}/static/v1/voice-memory/${type}/totk/${memoryId}_${type === 'thumbnail' ? 'thumbnail': 'jacket'}.webp`;
     }
 
     static async loginWithCoral(coral: CoralApiInterface, user: NintendoAccountUserCoral) {
