@@ -196,8 +196,7 @@ export default class EventSource {
             const event = new Event('open');
             this.dispatchEvent(event);
 
-            const reader = response.body.getReader();
-
+            const reader = response.body.getReader() as ReadableStreamDefaultReader<Uint8Array>;
             return this._handleResponseStream(reader);
         }).then(() => {
             this._handleConnectionClosed();

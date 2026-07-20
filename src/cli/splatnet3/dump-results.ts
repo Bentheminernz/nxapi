@@ -42,6 +42,17 @@ export function builder(yargs: Argv<ParentArguments>) {
         describe: 'Include catalog records',
         type: 'boolean',
         default: false,
+    }).option('format', {
+        describe: 'Output format',
+        type: 'string',
+        choices: ['default', 'splashcat'],
+        default: 'default',
+    })
+    .check(argv => {
+        if (argv.format === 'splashcat' && !argv.battles) {
+            throw new Error('Splashcat can only be used with --battles');
+        }
+        return true;
     });
 }
 
@@ -67,7 +78,7 @@ export async function handler(argv: ArgumentsCamelCase<Arguments>) {
     await fs.mkdir(directory, {recursive: true});
 
     if (argv.battles ?? _default) {
-        await dumpResults(splatnet, directory);
+        await dumpResults(splatnet, directory, false, undefined, argv.format as 'default' | 'splashcat');
     }
     if (argv.coop ?? _default) {
         await dumpCoopResults(splatnet, directory);
@@ -88,6 +99,7 @@ export async function dumpResults(
     splatnet: SplatNet3Api, directory: string,
     refresh: LatestBattleHistoriesResult | boolean = false,
     latest_refetch?: PersistedQueryResult<LatestBattleHistoriesRefetchResult<true>>,
+    format: 'default' | 'splashcat' = 'default'
 ) {
     debug('Fetching battle results');
     console.warn('Fetching battle results');
@@ -177,12 +189,25 @@ export async function dumpResults(
                 const pager = await splatnet.getBattleHistoryDetailPagerRefetch(item.id);
 
                 debug('Writing %s', filename);
-                await fs.writeFile(file, JSON.stringify({
-                    result: result.data.vsHistoryDetail,
-                    query: result[RequestIdSymbol],
-                    app_version: splatnet.version,
-                    be_version: result[ResponseSymbol].headers.get('x-be-version'),
-                }, null, 4) + '\n', 'utf-8');
+
+                if (format === 'splashcat') {
+                    await fs.writeFile(file, JSON.stringify({
+                        data_type: 'splatnet3',
+                        uploader_agent: {
+                            name: 'nxapi',
+                            // TODO: Make it use nxapi version
+                            version: splatnet.version,
+                        },
+                        battle: result.data.vsHistoryDetail,
+                    }, null, 4) + '\n', 'utf-8');
+                } else {
+                    await fs.writeFile(file, JSON.stringify({
+                        result: result.data.vsHistoryDetail,
+                        query: result[RequestIdSymbol],
+                        app_version: splatnet.version,
+                        be_version: result[ResponseSymbol].headers.get('x-be-version'),
+                    }, null, 4) + '\n', 'utf-8');
+                }
 
                 downloaded.push(item.id);
             }

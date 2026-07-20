@@ -21,7 +21,7 @@ export class ErrorResponse<T = unknown> extends Error {
     constructor(
         message: string,
         readonly response: Response | UndiciResponse,
-        body?: string | ArrayBuffer | T
+        body?: string | ArrayBuffer | Uint8Array | T
     ) {
         super(message);
 
@@ -36,8 +36,8 @@ export class ErrorResponse<T = unknown> extends Error {
             body = 'Bad Gateway\n';
         }
 
-        if (body instanceof ArrayBuffer) {
-            body = (new TextDecoder()).decode(body);
+        if (body instanceof ArrayBuffer || body instanceof SharedArrayBuffer || body instanceof Uint8Array) {
+            body = (new TextDecoder()).decode(body as ArrayBuffer | Uint8Array);
         }
 
         if (typeof body === 'string') {
@@ -48,7 +48,6 @@ export class ErrorResponse<T = unknown> extends Error {
         } else if (typeof body !== 'undefined') {
             this.data = body;
         }
-
         const stack = this.stack ?? (this.name + ': ' + message);
         const lines = stack.split('\n');
         const head = lines.shift()!;

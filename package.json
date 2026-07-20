@@ -89,7 +89,7 @@
         "rollup": "^4.39.0",
         "rollup-plugin-polyfill-node": "^0.13.0",
         "ts-json-schema-generator": "^2.1.1",
-        "typescript": "^5.4.5"
+        "typescript": "^7.0.2"
     },
     "build": {
         "appId": "uk.org.fancy.nxapi.app",

@@ -915,10 +915,10 @@ class CoralApiRequest<T = unknown> {
         }
 
         if (!response.ok) {
-            throw new CoralErrorResponse('[znc] Non-200 status code', response, data);
+            throw new CoralErrorResponse('[znc] Non-200 status code', response, data.buffer);
         }
 
-        throw new CoralErrorResponse('[znc] Unacceptable response type', response, data);
+        throw new CoralErrorResponse('[znc] Unacceptable response type', response, data.buffer);
     }
 
     private async handleEncryptedJsonResponse(

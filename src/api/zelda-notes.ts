@@ -13,6 +13,8 @@ export const ZELDA_NOTES_WEBSERVICE_ID = 5935781783175168
 export const ZELDA_NOTES_WEBSERVICE_URL = 'https://api.lp1.87abc152.srv.nintendo.net';
 const LATEST_DEPLOYMENT = getLatestDeployment();
 
+const TOKEN_EXPIRES_IN = 24 * 60 * 60 * 1000 // 24 hrs
+
 export default class ZeldaNotesApi {
     onTokenExpired: (() => Promise<string | void>) | null = null;
 
