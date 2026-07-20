@@ -1,8 +1,8 @@
 import createDebug from '../util/debug.js';
 import { CoralApiInterface, NintendoAccountUserCoral } from './coral.js';
 import { getSetCookies } from 'undici';
-import { TotkRsc } from 'zelda-notes-types/rsc';
-import type { TotkProfile, TotkAmiibo, TotkProfileAchievementId, TotkProfileAchievementDetailResponse, TotkItemExchangeResponse, TotkVoiceMemoryData } from 'zelda-notes-types/types';
+import { BotwRsc, TotkRsc } from 'zelda-notes-types/rsc';
+import type { TotkProfile, TotkAmiibo, TotkProfileAchievementId, TotkProfileAchievementDetailResponse, TotkItemExchangeResponse, TotkVoiceMemoryData, BotwProfile } from 'zelda-notes-types/types';
 import { getLatestDeployment } from 'zelda-notes-types/deployments';
 import { TotkPlayReport } from '../../../zelda-notes/zelda-notes-types/dist/types/TotkPlayReport.js';
 import { TotkSchemaStone } from '../../../zelda-notes/zelda-notes-types/dist/types/TotkSchemaStones.js';
@@ -12,6 +12,8 @@ const debug = createDebug('nxapi:api:zelda-notes');
 export const ZELDA_NOTES_WEBSERVICE_ID = 5935781783175168
 export const ZELDA_NOTES_WEBSERVICE_URL = 'https://api.lp1.87abc152.srv.nintendo.net';
 const LATEST_DEPLOYMENT = getLatestDeployment();
+
+const TOKEN_EXPIRES_IN = 24 * 60 * 60 * 1000 // 24 hrs
 
 export default class ZeldaNotesApi {
     onTokenExpired: (() => Promise<string | void>) | null = null;
@@ -258,6 +260,18 @@ export default class ZeldaNotesApi {
     /** / -> /totk/voice-memories -> tap-on-memory */
     async getTotkVoiceMemoryImageUrl(memoryId: string, type: 'thumbnail' | 'player'): Promise<string> {
         return `${ZELDA_NOTES_WEBSERVICE_URL}/static/v1/voice-memory/${type}/totk/${memoryId}_${type === 'thumbnail' ? 'thumbnail': 'jacket'}.webp`;
+    }
+
+    /** / -> /botw/profile */
+    async getBotwProfileData(): Promise<BotwProfile> {
+        const route = LATEST_DEPLOYMENT.routes.getBotwProfile;
+        const data = await this.fetchRSC(route.buildUrl(), 'GET', undefined, {
+            'Cookie': `a5_token=${this.a5_token}; lang=en-GB;`,
+            'next-router-state-tree': route.stateTree(),
+            'rsc': 1
+        });
+
+        return BotwRsc.decodeProfile(data);
     }
 
     static async loginWithCoral(coral: CoralApiInterface, user: NintendoAccountUserCoral) {
