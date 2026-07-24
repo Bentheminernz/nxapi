@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Image, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Media } from '../../../api/coral-types.js';
 import ipc, { events } from '../ipc.js';
 import { RequestState, useAsync, useEventListener, useAccentColour, useColourScheme, Root } from '../util.js';
@@ -29,7 +29,9 @@ export default function MediaWindow(props: ViewMediaProps) {
     return <Root title={media ? media.appName : 'Media'} autoresize>
         {media ?
             <Media media={media} /> : 
-            <Text>Loading...</Text>
+            <View style={styles.loadingContainer}>
+                <ActivityIndicator size="large" color={'#' + (accent_colour ?? DEFAULT_ACCENT_COLOUR)} />
+            </View>
         }
     </Root>
 }
@@ -88,6 +90,12 @@ const styles = StyleSheet.create({
     main: {
         paddingVertical: 20,
         paddingHorizontal: 20,
+    },
+    loadingContainer: {
+        flex: 1,
+        justifyContent: 'center',
+        alignItems: 'center',
+        minHeight: 200,
     },
     mediaImage: {
         maxWidth: '100%',

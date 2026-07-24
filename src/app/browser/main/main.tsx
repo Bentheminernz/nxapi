@@ -88,7 +88,7 @@ export default function Main(props: {
             </View>;
         }
     }
-    // ...existing code...
+    
     return <View>
         {!props.user.nso && props.user.moon ? <MoonOnlyUser /> : null}
         {props.user.nso ? <SetupDiscordPresence user={props.user} friends={friends} /> : null}

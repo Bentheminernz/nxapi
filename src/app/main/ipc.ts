@@ -172,7 +172,13 @@ export function setupIpc(appinstance: App, ipcMain: IpcMain) {
     handle('window:showmedia', (e, props: ViewMediaProps) =>
         createModalWindow(WindowType.MEDIA, props, e.sender).id);
     handle('window:allmedia', (e, props: {user: string}) =>
-        createModalWindow(WindowType.ALL_MEDIA, props, e.sender).id);
+        createModalWindow(WindowType.ALL_MEDIA, props, e.sender, {
+            width: 560,
+            height: 500,
+            minHeight: 400,
+            maxHeight: 560,
+            show: true,
+        }).id);
     handle('window:setheight', (e, height: number) => {
         const window = BrowserWindow.fromWebContents(e.sender)!;
         setWindowHeight(window, height);
@@ -213,7 +219,7 @@ export function setupIpc(appinstance: App, ipcMain: IpcMain) {
     handle('misc:savemedia', async (e, media: Media) => {
         const window = BrowserWindow.fromWebContents(e.sender);
         const result = await dialog.showSaveDialog(window!, {
-            defaultPath: `${media.appName} - ${new Date(media.capturedAt * 1000).toISOString().split('T')[0]}.${media.type === 'video' ? 'mp4' : 'jpg'}`,
+            defaultPath: `${media.appName}-${new Date(media.capturedAt * 1000).toISOString().split('T')[0]}-${media.id}.${media.type === 'video' ? 'mp4' : 'jpg'}`,
             filters: [
                 media.type === 'video' 
                     ? { name: 'Video Files', extensions: ['mp4'] }
