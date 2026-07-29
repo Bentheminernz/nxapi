@@ -1,7 +1,7 @@
 import { fetch, Response } from 'undici';
 import { generateAuthData, getNintendoAccountToken, getNintendoAccountUser, NintendoAccountSessionAuthorisation, NintendoAccountToken, NintendoAccountUser } from './na.js';
 import { defineResponse, ErrorResponse, HasResponse } from './util.js';
-import { DailySummaries, Devices, MonthlySummaries, MonthlySummary, MoonError, ParentalControlSettingState, SmartDevices, User } from './moon-types.js';
+import { DailySummaries, Devices, MonthlySummaries, MonthlySummary, MoonError, ParentalControlSettingState, SmartDevices, User, V2FetchCameraChatRequestsResponse, V2FetchChatSettingResponse, V2FetchDailySummariesResponse, V2FetchLatestMonthlySummaryResponse, V2FetchMonthlySummaryResponse, V2FetchUserResponse, V3FetchParentalControlSettingResponse } from './moon-types.js';
 import createDebug from '../util/debug.js';
 import { timeoutSignal } from '../util/misc.js';
 
@@ -10,8 +10,8 @@ const debug = createDebug('nxapi:api:moon');
 const MOON_URL = 'https://api-lp1.pctl.srv.nintendo.net/moon';
 export const ZNMA_CLIENT_ID = '54789befb391a838';
 
-export const ZNMA_VERSION = '1.17.0';
-const ZNMA_BUILD = '261';
+export const ZNMA_VERSION = '2.5.0';
+const ZNMA_BUILD = '680';
 const ZNMA_USER_AGENT = 'moon_ANDROID/' + ZNMA_VERSION + ' (com.nintendo.znma; build:' + ZNMA_BUILD +
     '; ANDROID 26)';
 
@@ -98,32 +98,37 @@ export default class MoonApi {
         return defineResponse(data, response);
     }
 
-    async getUser() {
-        return this.fetch<User>('/v1/users/' + this.naId);
+    async fetchUser() {
+        return this.fetch<V2FetchUserResponse>('/v2/actions/user/fetchUser');
     }
 
-    async getSmartDevices() {
-        return this.fetch<SmartDevices>('/v1/users/' + this.naId + '/smart_devices');
+    async fetchDailySummaries(id: string) {
+        return this.fetch<V2FetchDailySummariesResponse>('/v2/actions/playSummary/fetchDailySummaries?' +
+            new URLSearchParams({ deviceId: id }).toString());
     }
 
-    async getDevices() {
-        return this.fetch<Devices>('/v1/users/' + this.naId + '/devices');
+    async fetchLatestMonthlySummary(id: string) {
+        return this.fetch<V2FetchLatestMonthlySummaryResponse>('/v2/actions/playSummary/fetchLatestMonthlySummary?' +
+            new URLSearchParams({ deviceId: id }).toString());
     }
 
-    async getDailySummaries(id: string) {
-        return this.fetch<DailySummaries>('/v1/devices/' + id + '/daily_summaries');
+    async fetchMonthlySummary(id: string, month: string, year: string, containLatest: boolean = false) {
+        return this.fetch<V2FetchMonthlySummaryResponse>('/v2/actions/playSummary/fetchMonthlySummary?' +
+            new URLSearchParams({ containLatest: containLatest.toString(), deviceId: id, month, year }).toString());
     }
 
-    async getMonthlySummaries(id: string) {
-        return this.fetch<MonthlySummaries>('/v1/devices/' + id + '/monthly_summaries');
+    async fetchParentalControlSettingState(id: string) {
+        return this.fetch<V3FetchParentalControlSettingResponse>('/v3/actions/parentalControlSetting/fetchParentalControlSetting?' +
+            new URLSearchParams({ deviceId: id }).toString());
     }
 
-    async getMonthlySummary(id: string, month: string) {
-        return this.fetch<MonthlySummary>('/v1/devices/' + id + '/monthly_summaries/' + month);
+    async fetchCameraChatRequests() {
+        return this.fetch<V2FetchCameraChatRequestsResponse>('/v2/actions/chat/fetchCameraChatRequests');
     }
 
-    async getParentalControlSettingState(id: string) {
-        return this.fetch<ParentalControlSettingState>('/v1/devices/' + id + '/parental_control_setting_state');
+    async fetchChatSetting(id: string) {
+        return this.fetch<V2FetchChatSettingResponse>('/v2/actions/chat/fetchChatSetting?' +
+            new URLSearchParams({ deviceId: id }).toString());
     }
 
     async renewToken(token: string) {
@@ -174,6 +179,41 @@ export default class MoonApi {
             znma_build: config.znma_build,
             znma_useragent: znma_useragent,
         };
+    }
+
+    /** @deprecated This method is deprecated by Nintendo. Use {@link fetchUser} instead. */
+    async getUser() {
+        return this.fetch<User>('/v1/users/' + this.naId);
+    }
+
+    /** @deprecated This method is deprecated by Nintendo */
+    async getSmartDevices() {
+        return this.fetch<SmartDevices>('/v1/users/' + this.naId + '/smart_devices');
+    }
+
+    /** @deprecated This method is deprecated by Nintendo */
+    async getDevices() {
+        return this.fetch<Devices>('/v1/users/' + this.naId + '/devices');
+    }
+
+    /** @deprecated This method of fetching daily summaries is deprecated. Use {@link fetchDailySummaries} instead. */
+    async getDailySummaries(id: string) {
+        return this.fetch<DailySummaries>('/v1/devices/' + id + '/daily_summaries');
+    }
+
+    /** @deprecated This method of fetching monthly summaries is deprecated. Use {@link fetchMonthlySummary} instead. */
+    async getMonthlySummaries(id: string) {
+        return this.fetch<MonthlySummaries>('/v1/devices/' + id + '/monthly_summaries');
+    }
+
+    /** @deprecated This method of fetching monthly summaries is deprecated. Use {@link fetchMonthlySummary} instead. */
+    async getMonthlySummary(id: string, month: string) {
+        return this.fetch<MonthlySummary>('/v1/devices/' + id + '/monthly_summaries/' + month);
+    }
+
+    /** @deprecated This method of fetching parental control setting state is deprecated. Use {@link fetchParentalControlSettingState} instead. */
+    async getParentalControlSettingState(id: string) {
+        return this.fetch<ParentalControlSettingState>('/v1/devices/' + id + '/parental_control_setting_state');
     }
 }
 

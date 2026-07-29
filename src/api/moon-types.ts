@@ -286,31 +286,31 @@ export enum SynchronizationStatus {
 }
 
 /** GET /v2/actions/chat/fetchCameraChatRequests */
-export interface FetchCameraChatRequestsResponse {
-    friendships: Record<string, unknown>;
+export interface V2FetchCameraChatRequestsResponse {
+    friendships: Record<string, unknown>; // TODO: Figure out what friendships are
     requests: unknown[];
 }
 
 /** GET /v2/actions/announcement/fetchAnnouncements */
-export interface FetchAnnouncementsResponse {
-    announcements: Announcement[];
-    relatedLinks: RelatedLink[];
+export interface V2FetchAnnouncementsResponse {
+    announcements: V2Announcement[];
+    relatedLinks: V2RelatedLink[];
 }
 
-export interface Announcement {
+export interface V2Announcement {
     announcementId: number;
     description: string;
-    links: AnnouncementLink[];
+    links: V2AnnouncementLink[];
     publishedAt: number;
     title: string;
 }
 
-export interface AnnouncementLink {
+export interface V2AnnouncementLink {
     link: string;
     linkText: string;
 }
 
-export interface RelatedLink {
+export interface V2RelatedLink {
     announcementId: number;
     description: string;
     link: string;
@@ -320,90 +320,90 @@ export interface RelatedLink {
 }
 
 /** GET /v2/actions/chat/fetchChatSetting */
-export interface FetchChatSettingResponse {
-    chatRequestsInfo: ChatRequestInfo[];
+export interface V2FetchChatSettingResponse {
+    chatRequestsInfo: V2ChatRequestInfo[];
 }
 
-export interface ChatRequestInfo {
+export interface V2ChatRequestInfo {
     acceptedRequests: unknown[];
-    chatDevicePlayer: ChatDevicePlayer;
+    chatDevicePlayer: V2ChatDevicePlayer;
     friendships: Record<string, unknown>;
     unacceptedRequests: unknown[];
 }
 
-export interface ChatDevicePlayer {
-    profile: MoonPlayerProfile;
-    requiredAction: ChatRequiredAction;
+export interface V2ChatDevicePlayer {
+    profile: V2PlayerProfile;
+    requiredAction: V2ChatRequiredAction;
 }
 
-export enum ChatRequiredAction {
+export enum V2ChatRequiredAction {
     SHOW_SELF = 'SHOW_SELF',
     CHECK_FAMILY_RELATIONSHIP = 'CHECK_FAMILY_RELATIONSHIP',
 }
 
 /** GET /v2/actions/playSummary/fetchDailySummaries */
-export interface FetchDailySummariesResponse {
-    dailySummaries: MoonDailySummary[];
-    friendships: Record<string, unknown>;
+export interface V2FetchDailySummariesResponse {
+    dailySummaries: V2DailySummary[];
+    friendships: Record<string, unknown>; // TODO: Figure out what friendships are
     lastUpdatedAt: number;
 }
 
-export interface MoonDailySummary {
+export interface V2DailySummary {
     date: string;
     disabledTime: number;
-    events: MoonDailySummaryEvents;
+    events: V2DailySummaryEvents;
     exceededTime: number;
-    featuredGameIconURL?: MoonImageUri;
+    featuredGameIconURL?: V2ImageUri;
     miscTime: number;
     nonFeaturedGameCount?: number;
-    players: MoonPlayer[];
+    players: V2Player[];
     playingTime: number;
     result: DailySummaryResult;
     timeZoneUtcOffsetSeconds: number;
 }
 
-export interface MoonDailySummaryEvents {
+export interface V2DailySummaryEvents {
     oneTimeUnlockByGameChat?: boolean;
-    downloadedGames?: MoonDailySummaryDownloadedGame[];
+    downloadedGames?: V2DailySummaryDownloadedGame[];
 }
 
-export interface MoonDailySummaryDownloadedGame {
+export interface V2DailySummaryDownloadedGame {
     applicationId: string;
     hasUgc: boolean;
-    imageUri: MoonImageUri;
+    imageUri: V2ImageUri;
     shopUri: string;
     title: string;
 }
 
-export interface MoonPlayer {
+export interface V2Player {
     chatHistory: unknown[];
     firstChattedFriendshipIds: unknown[];
-    playedGames: MoonPlayedGame[];
+    playedGames: V2PlayedGame[];
     playingTime: number;
-    profile: MoonPlayerProfile;
+    profile: V2PlayerProfile;
 }
 
-export interface MoonPlayerProfile {
+export interface V2PlayerProfile {
     imageUri: string;
     nickname: string;
     nsaId: string;
     playerId: string;
 }
 
-export interface MoonPlayedGame {
-    meta: MoonGameMeta;
+export interface V2PlayedGame {
+    meta: V2GameMeta;
     playingTime: number;
 }
 
-export interface MoonGameMeta {
+export interface V2GameMeta {
     applicationId: string;
     hasUgc: boolean;
-    imageUri: MoonImageUri;
+    imageUri: V2ImageUri;
     shopUri: string;
     title: string;
 }
 
-export interface MoonImageUri {
+export interface V2ImageUri {
     extraLarge: string;
     extraSmall: string;
     large: string;
@@ -412,88 +412,88 @@ export interface MoonImageUri {
 }
 
 /** GET /v2/actions/playSummary/fetchLatestMonthlySummary */
-export interface FetchLatestMonthlySummaryResponse {
-    available: MonthlySummaryMonth[];
+export interface V2FetchLatestMonthlySummaryResponse {
+    available: V2MonthlySummaryMonth[];
     friendships: Record<string, unknown>;
     month: number;
-    summary: MoonMonthlySummary;
+    summary: V2MonthlySummary;
     year: number;
 }
 
-export interface MonthlySummaryMonth {
+export interface V2MonthlySummaryMonth {
     month: number;
     year: number;
 }
 
-export interface MoonMonthlySummary {
-    overall: MoonMonthlySummaryOverall;
-    players: MoonMonthlySummaryPlayer[];
+export interface V2MonthlySummary {
+    overall: V2MonthlySummaryOverall;
+    players: V2MonthlySummaryPlayer[];
 }
 
-export interface MoonMonthlySummaryOverall {
-    chat: MoonMonthlySummaryChat;
-    dailyStats: MoonMonthlySummaryDailyStat[];
-    ranking: MoonMonthlySummaryRanking[];
-    stat: MoonMonthlySummaryStat;
+export interface V2MonthlySummaryOverall {
+    chat: V2MonthlySummaryChat;
+    dailyStats: V2MonthlySummaryDailyStat[];
+    ranking: V2MonthlySummaryRanking[];
+    stat: V2MonthlySummaryStat;
 }
 
-export interface MoonMonthlySummaryChat {
+export interface V2MonthlySummaryChat {
     players: unknown[];
 }
 
-export interface MoonMonthlySummaryDailyStat {
+export interface V2MonthlySummaryDailyStat {
     date: string;
-    games: Record<string, MoonMonthlySummaryGameStat>;
+    games: Record<string, V2MonthlySummaryGameStat>;
     totalTime: number;
 }
 
-export interface MoonMonthlySummaryGameStat {
+export interface V2MonthlySummaryGameStat {
     totalTime: number;
 }
 
-export interface MoonMonthlySummaryRanking {
+export interface V2MonthlySummaryRanking {
     position: MonthlySummaryTitleRankingPosition;
-    stat: MoonMonthlySummaryRankingStat;
+    stat: V2MonthlySummaryRankingStat;
 }
 
-export interface MoonMonthlySummaryRankingStat {
-    meta: MoonGameMeta;
-    players: MoonPlayerProfile[];
+export interface V2MonthlySummaryRankingStat {
+    meta: V2GameMeta;
+    players: V2PlayerProfile[];
     totalDays: number;
 }
 
-export interface MoonMonthlySummaryStat {
+export interface V2MonthlySummaryStat {
     averageTime: number;
     totalDays: number;
 }
 
-export interface MoonMonthlySummaryPlayer {
-    profile: MoonPlayerProfile;
-    summary: MoonMonthlySummaryPlayerSummary;
+export interface V2MonthlySummaryPlayer {
+    profile: V2PlayerProfile;
+    summary: V2MonthlySummaryPlayerSummary;
 }
 
-export interface MoonMonthlySummaryPlayerSummary {
-    chat: MoonMonthlySummaryChat;
-    dailyStats: MoonMonthlySummaryDailyStat[];
-    ranking: MoonMonthlySummaryRanking[];
-    stat: MoonMonthlySummaryStat;
+export interface V2MonthlySummaryPlayerSummary {
+    chat: V2MonthlySummaryChat;
+    dailyStats: V2MonthlySummaryDailyStat[];
+    ranking: V2MonthlySummaryRanking[];
+    stat: V2MonthlySummaryStat;
 }
 
 /** GET /v2/actions/playSummary/fetchMonthlySummary */
-export interface FetchMonthlySummaryResponse {
+export interface V2FetchMonthlySummaryResponse {
     friendships: Record<string, unknown>;
-    summary: MoonMonthlySummary;
+    summary: V2MonthlySummary;
 }
 
 /** GET /v3/actions/parentalControlSetting/fetchParentalControlSetting */
-export interface FetchParentalControlSettingResponse {
-    ownedDevice: OwnedDevice;
-    parentalControlSetting: ParentalControlSetting;
+export interface V3FetchParentalControlSettingResponse {
+    ownedDevice: V3OwnedDevice;
+    parentalControlSetting: V3ParentalControlSetting;
 }
 
-export interface OwnedDevice {
+export interface V3OwnedDevice {
     createdAt: number;
-    device: MoonDevice;
+    device: V3Device;
     deviceId: string;
     hasFirstDailySummary: boolean;
     hasNewMonthlySummary: boolean;
@@ -501,10 +501,10 @@ export interface OwnedDevice {
     parentalControlSettingStatus: SynchronizationStatus;
 }
 
-export interface MoonDevice {
+export interface V3Device {
     externalNickname: string;
     extraPlayingTime: unknown | null;
-    iconUri: MoonDeviceIconUri;
+    iconUri: V3DeviceIconUri;
     id: string;
     platformGeneration: string;
     region: string;
@@ -512,94 +512,94 @@ export interface MoonDevice {
     synchronizedUnlockCode: string;
 }
 
-export interface MoonDeviceIconUri {
-    darkTheme: MoonDeviceIconSize;
-    lightTheme: MoonDeviceIconSize;
+export interface V3DeviceIconUri {
+    darkTheme: V3DeviceIconSize;
+    lightTheme: V3DeviceIconSize;
 }
 
-export interface MoonDeviceIconSize {
+export interface V3DeviceIconSize {
     middle: string;
     small: string;
 }
 
-export interface ParentalControlSetting {
+export interface V3ParentalControlSetting {
     createdAt: number;
-    customSettings: CustomSettings;
+    customSettings: V3CustomSettings;
     deviceId: string;
     etag: string;
     functionalRestrictionLevel: string;
-    playTimerRegulations: PlayTimerRegulations;
+    playTimerRegulations: V3PlayTimerRegulations;
     unlockCode: string;
     updatedAt: number;
-    whitelistedApplicationList: WhitelistedApplication[];
+    whitelistedApplicationList: V3WhitelistedApplication[];
 }
 
-export interface CustomSettings {
-    ageRestriction: AgeRestriction;
+export interface V3CustomSettings {
+    ageRestriction: V3AgeRestriction;
     ratingOrganization: string;
     snsPostRestriction: string;
-    ugcRestriction: UgcRestriction;
+    ugcRestriction: V3UgcRestriction;
     vrRestriction: string;
     vrRestrictionEtag: string;
 }
 
-export interface AgeRestriction {
+export interface V3AgeRestriction {
     ratingAge: number;
     restriction: string;
 }
 
-export interface UgcRestriction {
-    applicationList: UgcRestrictionApplication[];
+export interface V3UgcRestriction {
+    applicationList: V3UgcRestrictionApplication[];
     restriction: string;
 }
 
-export interface UgcRestrictionApplication {
+export interface V3UgcRestrictionApplication {
     applicationId: string;
     imageUri: string;
     restriction: string;
     title: string;
 }
 
-export interface PlayTimerRegulations {
-    bedtimeStartingTime: TimeOfDay;
-    dailyRegulations: DayRegulations;
-    eachDayOfTheWeekRegulations: EachDayOfTheWeekRegulations;
+export interface V3PlayTimerRegulations {
+    bedtimeStartingTime: V3TimeOfDay;
+    dailyRegulations: V3DayRegulations;
+    eachDayOfTheWeekRegulations: V3EachDayOfTheWeekRegulations;
     restrictionMode: string;
     timerMode: string;
 }
 
-export interface TimeOfDay {
+export interface V3TimeOfDay {
     hour: number;
     minute: number;
 }
 
-export interface DayRegulations {
-    bedtime: BedtimeRegulation;
-    timeToPlayInOneDay: TimeLimitRegulation;
+export interface V3DayRegulations {
+    bedtime: V3BedtimeRegulation;
+    timeToPlayInOneDay: V3TimeLimitRegulation;
 }
 
-export interface BedtimeRegulation {
+export interface V3BedtimeRegulation {
     enabled: boolean;
-    endingTime: TimeOfDay | null;
-    startingTime: TimeOfDay;
+    endingTime: V3TimeOfDay | null;
+    startingTime: V3TimeOfDay;
 }
 
-export interface TimeLimitRegulation {
+export interface V3TimeLimitRegulation {
     enabled: boolean;
     limitTime: number | null;
 }
 
-export interface EachDayOfTheWeekRegulations {
-    friday: DayRegulations;
-    monday: DayRegulations;
-    saturday: DayRegulations;
-    sunday: DayRegulations;
-    thursday: DayRegulations;
-    tuesday: DayRegulations;
-    wednesday: DayRegulations;
+export interface V3EachDayOfTheWeekRegulations {
+    friday: V3DayRegulations;
+    monday: V3DayRegulations;
+    saturday: V3DayRegulations;
+    sunday: V3DayRegulations;
+    thursday: V3DayRegulations;
+    tuesday: V3DayRegulations;
+    wednesday: V3DayRegulations;
 }
 
-export interface WhitelistedApplication {
+export interface V3WhitelistedApplication {
     applicationId: string;
     firstPlayDate: string | null;
     imageUri: string;
@@ -608,25 +608,25 @@ export interface WhitelistedApplication {
 }
 
 /** GET /v2/actions/user/fetchUser */
-export interface FetchUserResponse {
-    user: MoonUser;
+export interface V2FetchUserResponse {
+    user: V2User;
 }
 
-export interface MoonUser {
-    acceptedNotification: MoonUserNotification;
+export interface V2User {
+    acceptedNotification: V2UserNotification;
     analyticsOptedIn: boolean;
     country: string;
     createdAt: number;
-    iconUri: MoonImageUri;
+    iconUri: V2ImageUri;
     language: string;
-    miiUri: MoonImageUri;
+    miiUri: V2ImageUri;
     nickname: string;
     nintendoAccountId: string;
     notices: unknown[];
     updatedAt: number;
 }
 
-export interface MoonUserNotification {
+export interface V2UserNotification {
     all: boolean;
     announcement: boolean;
     relatedChildren: boolean;
