@@ -16,7 +16,8 @@ export interface DiscordSetupProps {
 }
 
 enum DiscordSourceType {
-    CORAL,
+    CORAL_SELF,
+    CORAL_FRIEND,
     URL,
     NONE,
 }
@@ -63,16 +64,17 @@ function DiscordSetup(props: {
     const { t, i18n } = useTranslation('discordsetup_window');
 
     const [selectedMode, setSelectedMode] = useState(props.users?.length && props.friendNsaId ?
-        DiscordSourceType.CORAL : DiscordSourceType.NONE);
+        DiscordSourceType.CORAL_FRIEND : DiscordSourceType.NONE);
     const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
     const [selectedFriendNsaId, setSelectedFriendNsaId] = useState<string | null>(props.friendNsaId ?? null);
     const [presenceUrl, setPresenceUrl] = useState('');
 
     useEffect(() => {
         if (!props.discordPresenceSource) {
-            setSelectedMode(props.friendNsaId ? DiscordSourceType.CORAL : DiscordSourceType.NONE);
+            setSelectedMode(props.friendNsaId ? DiscordSourceType.CORAL_FRIEND : DiscordSourceType.NONE);
         } else if ('na_id' in props.discordPresenceSource) {
-            setSelectedMode(DiscordSourceType.CORAL);
+            setSelectedMode(props.discordPresenceSource.friend_nsa_id ?
+                DiscordSourceType.CORAL_FRIEND : DiscordSourceType.CORAL_SELF);
             setSelectedUserId(props.discordPresenceSource.na_id);
             setSelectedFriendNsaId(props.discordPresenceSource.friend_nsa_id ?? null);
         } else if ('url' in props.discordPresenceSource) {
@@ -83,8 +85,9 @@ function DiscordSetup(props: {
 
     const user = useMemo(() => selectedUserId ? props.users?.find(u => u.user.id === selectedUserId) : undefined,
         [selectedUserId, props.users]);
-    const [friends, , friends_state, forceRefreshFriends] = useAsync(useCallback(() => user?.nsotoken ?
-        ipc.getNsoFriends(user.nsotoken) : Promise.resolve(null), [ipc, user?.nsotoken]));
+    const [friends, , friends_state, forceRefreshFriends] = useAsync(useCallback(() =>
+        selectedMode === DiscordSourceType.CORAL_FRIEND && user?.nsotoken ?
+            ipc.getNsoFriends(user.nsotoken) : Promise.resolve(null), [ipc, selectedMode, user?.nsotoken]));
     const friends_with_presence = useMemo(() => friends?.filter(f => f.presence.updatedAt ||
         f.nsaId === selectedFriendNsaId), [friends, selectedFriendNsaId]);
     const friend = useMemo(() => selectedFriendNsaId ? friends?.find(f => f.nsaId === selectedFriendNsaId) : undefined,
@@ -101,15 +104,24 @@ function DiscordSetup(props: {
     }, [filtered_users, user]);
 
     useEffect(() => {
-        if (friends?.length && !friend) setSelectedFriendNsaId(friends[0].nsaId);
-    }, [friends, user]);
+        if (selectedMode === DiscordSourceType.CORAL_FRIEND && friends?.length && !friend) {
+            setSelectedFriendNsaId(friends[0].nsaId);
+        }
+    }, [selectedMode, friends, friend]);
 
     const save = useCallback(async () => {
-        if (selectedMode === DiscordSourceType.CORAL) {
+        if (selectedMode === DiscordSourceType.CORAL_SELF || selectedMode === DiscordSourceType.CORAL_FRIEND) {
             if (!selectedUserId?.match(/^[0-9a-f]{16}$/)) throw new Error('Invalid Nintendo Account ID');
-            if (!selectedFriendNsaId?.match(/^[0-9a-f]{16}$/)) throw new Error('Invalid friend Network Service Account ID');
 
-            await ipc.setDiscordPresenceSource({na_id: selectedUserId, friend_nsa_id: selectedFriendNsaId});
+            if (selectedMode === DiscordSourceType.CORAL_FRIEND) {
+                if (!selectedFriendNsaId?.match(/^[0-9a-f]{16}$/)) {
+                    throw new Error('Invalid friend Network Service Account ID');
+                }
+
+                await ipc.setDiscordPresenceSource({na_id: selectedUserId, friend_nsa_id: selectedFriendNsaId});
+            } else {
+                await ipc.setDiscordPresenceSource({na_id: selectedUserId});
+            }
         } else if (selectedMode === DiscordSourceType.URL) {
             await ipc.setDiscordPresenceSource({url: presenceUrl});
         } else {
@@ -127,14 +139,16 @@ function DiscordSetup(props: {
         <Picker<DiscordSourceType> selectedValue={selectedMode} onValueChange={v => setSelectedMode(parseInt(v))}
             style={[styles.picker, theme.picker]}
         >
-            <Picker.Item label={t('mode_coral_friend')!} value={DiscordSourceType.CORAL} />
+            <Picker.Item label={t('mode_coral_self')!} value={DiscordSourceType.CORAL_SELF} />
+            <Picker.Item label={t('mode_coral_friend')!} value={DiscordSourceType.CORAL_FRIEND} />
             <Picker.Item label={t('mode_url')!} value={DiscordSourceType.URL} />
             <Picker.Item label={t('mode_none')!} value={DiscordSourceType.NONE} />
         </Picker>
 
-        {selectedMode === DiscordSourceType.CORAL ? <>
+        {selectedMode === DiscordSourceType.CORAL_SELF || selectedMode === DiscordSourceType.CORAL_FRIEND ? <>
             <Text style={[styles.header, theme.text]}>{t('coral_user_heading')}</Text>
-            <Text style={[styles.help, theme.text]}>{t('coral_user_help')}</Text>
+            <Text style={[styles.help, theme.text]}>{t(selectedMode === DiscordSourceType.CORAL_SELF ?
+                'coral_user_help_self' : 'coral_user_help')}</Text>
 
             <Picker<string> selectedValue={selectedUserId ?? ''} onValueChange={setSelectedUserId}
                 style={[styles.picker, theme.picker]}
@@ -147,7 +161,8 @@ function DiscordSetup(props: {
                 />)}
             </Picker>
 
-            {props.friendNsaId && (!selectedFriendNsaId || selectedFriendNsaId === props.friendNsaId) ? <>
+            {selectedMode === DiscordSourceType.CORAL_FRIEND && props.friendNsaId &&
+            (!selectedFriendNsaId || selectedFriendNsaId === props.friendNsaId) ? <>
                 <Text style={[styles.header, theme.text]}>{t('coral_friend_heading')}</Text>
                 <Text style={[styles.help, theme.text]}>{t('coral_friend_help')}</Text>
 
@@ -158,7 +173,7 @@ function DiscordSetup(props: {
                     <Picker.Item key={props.friendNsaId} label={friend?.name ?? props.friendNsaId}
                         value={props.friendNsaId} />
                 </Picker>
-            </> : user && friends_with_presence ? <>
+            </> : selectedMode === DiscordSourceType.CORAL_FRIEND && user && friends_with_presence ? <>
                 <Text style={[styles.header, theme.text]}>{t('coral_friend_heading')}</Text>
                 <Text style={[styles.help, theme.text]}>{t('coral_friend_help')}</Text>
 

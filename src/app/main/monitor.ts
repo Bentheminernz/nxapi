@@ -272,7 +272,10 @@ export class PresenceMonitorManager {
         const handler: ZncDiscordPresence['discord']['onWillStartMonitor'] = monitor => {
             if (!(presence_monitor instanceof EmbeddedPresenceMonitor)) return null;
             const {storage, token} = presence_monitor;
-            if (monitor === SplatNet3Monitor) return getSplatNet3MonitorConfigFromAppConfig(config, storage, token);
+            if (monitor === SplatNet3Monitor) {
+                if (presence_monitor.presence_user === presence_monitor.user.data.nsoAccount.user.nsaId) return null;
+                return getSplatNet3MonitorConfigFromAppConfig(config, storage, token);
+            }
             return null;
         };
         this.discord_external_monitor_config.set(handler, config);

@@ -84,6 +84,14 @@ class ZncDiscordPresenceClient {
             this.onUpdateSuccess?.call(null);
         }
 
+        debugDiscord('Presence update for %s', this.m.presence_user, presence ? {
+            state: presence.state,
+            updatedAt: presence.updatedAt,
+            logoutAt: presence.logoutAt,
+            game: 'name' in presence.game ? presence.game.name : null,
+            platform: 'platform' in presence ? presence.platform : null,
+        } : null);
+
         const online = presence?.state === PresenceState.ONLINE || presence?.state === PresenceState.PLAYING;
 
         const show_presence =
