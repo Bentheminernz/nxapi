@@ -2,14 +2,19 @@ import createDebug from '../util/debug.js';
 import { CoralApiInterface, NintendoAccountUserCoral } from './coral.js';
 import { getSetCookies } from 'undici';
 import { BotwRsc, TotkRsc } from 'zelda-notes-types/rsc';
-import type { TotkPlayReport, TotkSchemaStone, TotkProfile, TotkAmiibo, TotkProfileAchievementId, TotkProfileAchievementDetailResponse, TotkItemExchangeResponse, TotkVoiceMemoryData, BotwProfile, BotwCompleteGuide } from 'zelda-notes-types/types';
+import type { TotkPlayReport, TotkSchemaStone, TotkProfile, TotkAmiibo, TotkProfileAchievementId, TotkProfileAchievementDetailResponse, TotkItemExchangeResponse, TotkVoiceMemoryData, BotwProfile, BotwCompleteGuide, MapSyncMessage } from 'zelda-notes-types/types';
 import { getLatestDeployment } from 'zelda-notes-types/deployments';
+import { createPorterSessionId } from 'zelda-notes-types/utils'
+import EventSource from '../util/eventsource.js';
 
 const debug = createDebug('nxapi:api:zelda-notes');
 
 export const ZELDA_NOTES_WEBSERVICE_ID = 5935781783175168
 export const ZELDA_NOTES_WEBSERVICE_URL = 'https://api.lp1.87abc152.srv.nintendo.net';
-const LATEST_DEPLOYMENT = getLatestDeployment();
+const LATEST_DEPLOYMENT = {
+    ...getLatestDeployment(),
+    deploymentId: '783666f6880ab3979bdc7b15f8ad24f544e472e5',
+};
 
 export default class ZeldaNotesApi {
     onTokenExpired: (() => Promise<string | void>) | null = null;
@@ -302,20 +307,42 @@ export default class ZeldaNotesApi {
         return BotwRsc.decodeProfile(data);
     }
 
-    /** / -> /botw/complete-guide */
-    async createBotwPorterSession(): Promise<{ isSuccess: boolean }> {
+    /** / -> /botw/complete-guide
+     * @param porterSessionId The session ID subscribed to in `/continuous-connection/sse`
+     * @returns Object with:
+     *  - `isSuccess` - true if the session was created
+    */
+    async createBotwPorterSession(porterSessionId: string): Promise<{ isSuccess: boolean }> {
         const action = LATEST_DEPLOYMENT.actions.createBotwPorterSession;
         const data = await this.fetchRSC(
             action.buildUrl(),
             'POST',
-            ["0", "abc12", "complete-guide"],
+            ["0", porterSessionId, "complete-guide"],
             {
                 'next-router-state-tree': action.stateTree(),
                 'next-action': action.action
             }
         )
+        debug('create', data)
+        return BotwRsc.decodeBotwPorterSession(data)
+    }
 
-        return BotwRsc.decodeCreatePorterSession(data)
+    /** / -> /botw/complete-guide
+     * @param messageRequestId The ID of a `/continuous-connection/sse` message that requires acknowledgement
+    */
+    async acknowledgeBotwPorterSession(messageRequestId: string): Promise<{ isSuccess: boolean }> {
+        const action = LATEST_DEPLOYMENT.actions.acknowledgeBotwPorterSession;
+        const data = await this.fetchRSC(
+            action.buildUrl(),
+            'POST',
+            [messageRequestId],
+            {
+                'next-router-state-tree': action.stateTree(),
+                'next-action': action.action
+            }
+        )
+        debug('ack', data)
+        return BotwRsc.decodeBotwPorterSession(data)
     }
 
     /** / -> /botw/complete-guide */
@@ -334,6 +361,62 @@ export default class ZeldaNotesApi {
 
         debug(data)
         return BotwRsc.decodeCompleteGuide(data)
+    }
+
+
+    /**
+     * /continuous-connection/sse
+     * @param gameId ID of the game whose map data should be streamed (`0`, BOTW).
+     * @returns The active map sync event stream, and the porterSessionId for the stream
+     */
+    createMapSyncEventSource(gameId: 0) {
+        const porterSessionId = createPorterSessionId()
+
+        const url = `${ZELDA_NOTES_WEBSERVICE_URL}/continuous-connection/sse?`
+            + new URLSearchParams({ gameId: gameId.toString(), porterSessionId }).toString();
+
+        const stream = new EventSource(url, {
+            headers: () => ({
+                'Cookie': `a5_token=${this.a5_token}; lang=en-GB;`,
+            }),
+            useragent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148'
+        });
+
+        let operation = Promise.resolve();
+
+        stream.addEventListener('open', () => {
+            operation = operation.then(async () => {
+                const result = await this.createBotwPorterSession(porterSessionId);
+                if (!result.isSuccess) throw new Error('[zelda-notes] Unable to create porter session');
+            }).catch(err => {
+                debug('Error creating porter session %s', porterSessionId, err);
+            });
+        });
+
+        stream.addEventListener('message', event => {
+            let message: MapSyncMessage;
+
+            try {
+                message = JSON.parse(event.data) as MapSyncMessage;
+            } catch (err) {
+                debug('Unable to parse map sync message', err);
+                return;
+            }
+
+            if (message.messageType === 'open' || !message.needsAck) return;
+
+            operation = operation.then(async () => {
+                const result = await this.acknowledgeBotwPorterSession(message.messageRequestId);
+                if (!result.isSuccess) throw new Error('[zelda-notes] Unable to acknowledge map sync message');
+            }).catch(err => {
+                debug('Error acknowledging map sync message %s', message.messageRequestId, err);
+            });
+        });
+
+        return {
+            stream,
+            porterSessionId
+        }
     }
 
     static async loginWithCoral(coral: CoralApiInterface, user: NintendoAccountUserCoral) {
