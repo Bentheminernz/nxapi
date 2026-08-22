@@ -2,10 +2,8 @@ import createDebug from '../util/debug.js';
 import { CoralApiInterface, NintendoAccountUserCoral } from './coral.js';
 import { getSetCookies } from 'undici';
 import { BotwRsc, TotkRsc } from 'zelda-notes-types/rsc';
-import type { TotkProfile, TotkAmiibo, TotkProfileAchievementId, TotkProfileAchievementDetailResponse, TotkItemExchangeResponse, TotkVoiceMemoryData, BotwProfile, BotwCompleteGuide } from 'zelda-notes-types/types';
+import type { TotkPlayReport, TotkSchemaStone, TotkProfile, TotkAmiibo, TotkProfileAchievementId, TotkProfileAchievementDetailResponse, TotkItemExchangeResponse, TotkVoiceMemoryData, BotwProfile, BotwCompleteGuide } from 'zelda-notes-types/types';
 import { getLatestDeployment } from 'zelda-notes-types/deployments';
-import { TotkPlayReport } from '../../../zelda-notes/zelda-notes-types/dist/types/TotkPlayReport.js';
-import { TotkSchemaStone } from '../../../zelda-notes/zelda-notes-types/dist/types/TotkSchemaStones.js';
 
 const debug = createDebug('nxapi:api:zelda-notes');
 
@@ -13,13 +11,10 @@ export const ZELDA_NOTES_WEBSERVICE_ID = 5935781783175168
 export const ZELDA_NOTES_WEBSERVICE_URL = 'https://api.lp1.87abc152.srv.nintendo.net';
 const LATEST_DEPLOYMENT = getLatestDeployment();
 
-const TOKEN_EXPIRES_IN = 24 * 60 * 60 * 1000 // 24 hrs
-
 export default class ZeldaNotesApi {
     onTokenExpired: (() => Promise<string | void>) | null = null;
-
-    // /** @internal */
-    // protected _token_expired = false;
+    /** @internal */
+    _renewToken: Promise<void> | null = null;
 
     a5_token: string | null = null;
 
@@ -46,7 +41,8 @@ export default class ZeldaNotesApi {
         method?: string,
         body?: unknown,
         headers?: object,
-        responseType?: 'text'
+        responseType?: 'text',
+        /** @internal */ _attempt?: number,
     ): Promise<string>;
 
     async fetchRSC(
@@ -54,7 +50,8 @@ export default class ZeldaNotesApi {
         method: string,
         body: unknown,
         headers: object | undefined,
-        responseType: 'binary'
+        responseType: 'binary',
+        /** @internal */ _attempt?: number,
     ): Promise<ArrayBuffer>;
 
     async fetchRSC(
@@ -62,8 +59,14 @@ export default class ZeldaNotesApi {
         method = 'GET',
         body?: unknown,
         headers?: object,
-        responseType: 'text' | 'binary' = 'text'
+        responseType: 'text' | 'binary' = 'text',
+        /** @internal */ _attempt = 0,
     ): Promise<string | ArrayBuffer> {
+        if (this._renewToken) await this._renewToken;
+
+        const request_token = this.a5_token;
+        if (!request_token) throw new Error('[zelda-notes] Missing a5 token');
+
         const response = await fetch(ZELDA_NOTES_WEBSERVICE_URL + url, {
             method,
             headers: Object.assign({
@@ -71,7 +74,9 @@ export default class ZeldaNotesApi {
                     'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) ' +
                     'AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148',
                 'x-deployment-id': LATEST_DEPLOYMENT.deploymentId,
-            }, headers),
+            }, headers, {
+                'Cookie': `a5_token=${request_token}; lang=en-GB;`,
+            }),
             body: body === undefined ? undefined : JSON.stringify(body),
         });
 
@@ -81,20 +86,29 @@ export default class ZeldaNotesApi {
         if (responseText.includes('FetchGameWebTokenAndReload')) {
             debug('Token has expired');
 
-            if (this.onTokenExpired) {
-                const newToken = await this.onTokenExpired();
+            if (_attempt) throw new Error('[zelda-notes] Token remained expired after renewal');
 
-                if (newToken) {
-                    this.a5_token = newToken;
-                    return this.fetchRSC(
-                        url,
-                        method,
-                        body,
-                        headers,
-                        responseType as 'binary'
-                    );
+            if (request_token === this.a5_token) {
+                if (!this.onTokenExpired) {
+                    throw new Error('[zelda-notes] Token expired and no renewal handler is configured');
                 }
+
+                const renew = this.onTokenExpired;
+                this._renewToken = this._renewToken ?? (async () => {
+                    const new_token = await renew();
+                    if (new_token) this.a5_token = new_token;
+
+                    if (!this.a5_token || this.a5_token === request_token) {
+                        throw new Error('[zelda-notes] Token renewal handler did not provide a fresh token');
+                    }
+                })().finally(() => {
+                    this._renewToken = null;
+                });
+
+                await this._renewToken;
             }
+
+            return this.fetchRSC(url, method, body, headers, responseType as 'binary', _attempt + 1);
         }
 
         return responseType === 'binary'
@@ -113,7 +127,7 @@ export default class ZeldaNotesApi {
             }
         };
 
-        debug('zelda auth request', { url, method: opts.method, headers: opts.headers });
+        debug('zelda auth request', {url, method: opts.method});
 
         const response = await fetch(url, opts);
 
@@ -129,7 +143,7 @@ export default class ZeldaNotesApi {
             throw new Error('[zelda-notes] auth response did not include a5_token cookie');
         }
 
-        debug('a5_token %s', a5_token);
+        debug('received a5_token');
         return a5_token;
     }
 
@@ -140,7 +154,6 @@ export default class ZeldaNotesApi {
         // const data = await this.fetchRSC(route.buildUrl(), 'GET', undefined, {
 
         const data = await this.fetchRSC('/totk/profile', 'GET', undefined, {
-            'Cookie': `a5_token=${this.a5_token}; lang=en-GB;`,
             'rsc': 1,
             // 'next-router-state-tree': route.stateTree(),
         });
@@ -152,7 +165,6 @@ export default class ZeldaNotesApi {
     async getTotkAchievementData(achievementId: TotkProfileAchievementId): Promise<TotkProfileAchievementDetailResponse> {
         const route = LATEST_DEPLOYMENT.routes.getTotkAchievementDetail;
         const data = await this.fetchRSC(route.buildUrl({ achievementId }), 'GET', undefined, {
-            'Cookie': `a5_token=${this.a5_token}; lang=en-GB;`,
             'next-router-state-tree': route.stateTree({ achievementId }),
             'rsc': 1
         });
@@ -164,7 +176,6 @@ export default class ZeldaNotesApi {
     async getTotkAmiiboData(): Promise<TotkAmiibo[]> {
         const route = LATEST_DEPLOYMENT.routes.getTotkAmiibo;
         const data = await this.fetchRSC(route.buildUrl(), 'GET', undefined, {
-            'Cookie': `a5_token=${this.a5_token}; lang=en-GB;`,
             'next-router-state-tree': route.stateTree(),
             'rsc': 1
         });
@@ -180,7 +191,6 @@ export default class ZeldaNotesApi {
         const data = await this.fetchRSC(action.buildUrl({ id: amiiboId }), 'POST',
             ["1", amiiboId],
             {
-                'Cookie': `a5_token=${this.a5_token}; lang=en-GB;`,
                 'next-action': action.action,
                 'next-router-state-tree': action.stateTree({ id: amiiboId }),
             }
@@ -193,7 +203,6 @@ export default class ZeldaNotesApi {
     async getTotkPlayReport(): Promise<TotkPlayReport> {
         const route = LATEST_DEPLOYMENT.routes.getTotkPlayReport;
         const data = await this.fetchRSC(route.buildUrl(), 'GET', undefined, {
-            'Cookie': `a5_token=${this.a5_token}; lang=en-GB;`,
             'next-router-state-tree': route.stateTree(),
             'rsc': 1
         });
@@ -205,7 +214,6 @@ export default class ZeldaNotesApi {
     async getTotkSchemaStones(): Promise<TotkSchemaStone[]> {
         const route = LATEST_DEPLOYMENT.routes.getTotkSchemaStones;
         const data = await this.fetchRSC(route.buildUrl(), 'GET', undefined, {
-            'Cookie': `a5_token=${this.a5_token}; lang=en-GB;`,
             'next-router-state-tree': route.stateTree(),
             'rsc': 1
         });
@@ -224,7 +232,6 @@ export default class ZeldaNotesApi {
         await this.fetchRSC(action.buildUrl({ schemaStoneId }), 'POST',
             [[schemaStoneId]],
             {
-                'Cookie': `a5_token=${this.a5_token}; lang=en-GB;`,
                 'next-action': action.action,
                 'next-router-state-tree': action.stateTree({ schemaStoneId }),
             }
@@ -244,7 +251,6 @@ export default class ZeldaNotesApi {
                 }
             ],
             {
-                'Cookie': `a5_token=${this.a5_token}; lang=en-GB;`,
                 'next-action': action.action,
                 'next-router-state-tree': action.stateTree({ schemaStoneId }),
             }
@@ -257,7 +263,6 @@ export default class ZeldaNotesApi {
     async getTotkItemExchangeBoxes(): Promise<TotkItemExchangeResponse> {
         const route = LATEST_DEPLOYMENT.routes.getTotkItemExchangeBoxes;
         const data = await this.fetchRSC(route.buildUrl(), 'GET', undefined, {
-            'Cookie': `a5_token=${this.a5_token}; lang=en-GB;`,
             'next-router-state-tree': route.stateTree(),
             'rsc': 1
         });
@@ -269,7 +274,6 @@ export default class ZeldaNotesApi {
     async getTotkVoiceMemories(): Promise<TotkVoiceMemoryData> {
         const route = LATEST_DEPLOYMENT.routes.getTotkVoiceMemories;
         const data = await this.fetchRSC(route.buildUrl(), 'GET', undefined, {
-            'Cookie': `a5_token=${this.a5_token}; lang=en-GB;`,
             'next-router-state-tree': route.stateTree(),
             'rsc': 1
         });
@@ -291,7 +295,6 @@ export default class ZeldaNotesApi {
     async getBotwProfileData(): Promise<BotwProfile> {
         const route = LATEST_DEPLOYMENT.routes.getBotwProfile;
         const data = await this.fetchRSC(route.buildUrl(), 'GET', undefined, {
-            'Cookie': `a5_token=${this.a5_token}; lang=en-GB;`,
             'next-router-state-tree': route.stateTree(),
             'rsc': 1
         });
@@ -307,7 +310,6 @@ export default class ZeldaNotesApi {
             'POST',
             ["0", "abc12", "complete-guide"],
             {
-                'Cookie': `a5_token=${this.a5_token}; lang=en-GB;`,
                 'next-router-state-tree': action.stateTree(),
                 'next-action': action.action
             }
@@ -324,7 +326,6 @@ export default class ZeldaNotesApi {
             'GET',
             undefined,
             {
-                'Cookie': `a5_token=${this.a5_token}; lang=en-GB;`,
                 'next-router-state-tree': route.stateTree(),
                 'rsc': 1
             },
@@ -354,8 +355,10 @@ export default class ZeldaNotesApi {
 
     static async createWithCoral(coral: CoralApiInterface, user: NintendoAccountUserCoral) {
         const data = await this.loginWithCoral(coral, user);
-        debug('creating Zelda Notes API instance with a5_token %s', data.a5_token.replace(/^(.{6}).*/, '$1****'));
-        return { zeldaNotesAPI: this.createWithSavedToken(data.a5_token) };
+        debug('creating Zelda Notes API instance');
+        const zeldaNotesAPI = this.createWithSavedToken(data.a5_token);
+        zeldaNotesAPI.onTokenExpired = async () => (await this.loginWithCoral(coral, user)).a5_token;
+        return {zeldaNotesAPI};
     }
 
     static createWithSavedToken(a5_token: string) {
