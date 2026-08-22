@@ -2,7 +2,7 @@ import createDebug from '../util/debug.js';
 import { CoralApiInterface, NintendoAccountUserCoral } from './coral.js';
 import { getSetCookies } from 'undici';
 import { BotwRsc, TotkRsc } from 'zelda-notes-types/rsc';
-import type { TotkProfile, TotkAmiibo, TotkProfileAchievementId, TotkProfileAchievementDetailResponse, TotkItemExchangeResponse, TotkVoiceMemoryData, BotwProfile } from 'zelda-notes-types/types';
+import type { TotkProfile, TotkAmiibo, TotkProfileAchievementId, TotkProfileAchievementDetailResponse, TotkItemExchangeResponse, TotkVoiceMemoryData, BotwProfile, BotwCompleteGuide } from 'zelda-notes-types/types';
 import { getLatestDeployment } from 'zelda-notes-types/deployments';
 import { TotkPlayReport } from '../../../zelda-notes/zelda-notes-types/dist/types/TotkPlayReport.js';
 import { TotkSchemaStone } from '../../../zelda-notes/zelda-notes-types/dist/types/TotkSchemaStones.js';
@@ -42,41 +42,66 @@ export default class ZeldaNotesApi {
     }
 
     async fetchRSC(
-        url: string, method = 'GET', body?: unknown, headers?: object
-    ): Promise<string> {
+        url: string,
+        method?: string,
+        body?: unknown,
+        headers?: object,
+        responseType?: 'text'
+    ): Promise<string>;
+
+    async fetchRSC(
+        url: string,
+        method: string,
+        body: unknown,
+        headers: object | undefined,
+        responseType: 'binary'
+    ): Promise<ArrayBuffer>;
+
+    async fetchRSC(
+        url: string,
+        method = 'GET',
+        body?: unknown,
+        headers?: object,
+        responseType: 'text' | 'binary' = 'text'
+    ): Promise<string | ArrayBuffer> {
         const response = await fetch(ZELDA_NOTES_WEBSERVICE_URL + url, {
             method,
             headers: Object.assign({
-                'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148',
+                'User-Agent':
+                    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) ' +
+                    'AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148',
                 'x-deployment-id': LATEST_DEPLOYMENT.deploymentId,
             }, headers),
-            body: body ? JSON.stringify(body) : undefined
+            body: body === undefined ? undefined : JSON.stringify(body),
         });
-        debug('fetchRSC request', { url, method, headers, body: body ? JSON.stringify(body) : undefined });
 
-        const responseText = await response.text();
+        const responseBuffer = await response.arrayBuffer();
+        const responseText = new TextDecoder().decode(responseBuffer);
 
         if (responseText.includes('FetchGameWebTokenAndReload')) {
-            debug('Token has expired')
-            // this._token_expired = true;
+            debug('Token has expired');
 
             if (this.onTokenExpired) {
-                debug('Calling onTokenExpired handler');
                 const newToken = await this.onTokenExpired();
+
                 if (newToken) {
-                    debug('Received new token from onTokenExpired handler, retrying request');
                     this.a5_token = newToken;
-                    return this.fetchRSC(url, method, body, headers);
-                } else {
-                    debug('onTokenExpired handler did not return a new token');
+                    return this.fetchRSC(
+                        url,
+                        method,
+                        body,
+                        headers,
+                        responseType as 'binary'
+                    );
                 }
             }
         }
 
-        debug('response: %s', responseText);
-        return responseText;
+        return responseType === 'binary'
+            ? responseBuffer
+            : responseText;
     }
-    
+
     /** * */
     async getA5Token(GWT: string): Promise<string> {
         const url = ZELDA_NOTES_WEBSERVICE_URL + '/auth';
@@ -149,7 +174,7 @@ export default class ZeldaNotesApi {
 
     /** / -> /totk/amiibo/ -> /totk/amiibo/{id}/zoom -> tap-to-refresh */
     async getSpecificTotkAmiiboData(amiiboId: string): Promise<TotkAmiibo> {
-        // This API doesn't use RSC, it actually uses a Server Action Response (SAR) but, 
+        // This API doesn't use RSC, it actually uses a Server Action Response (SAR) but,
         // the response is still encoded in the same way as the RSC responses so we can reuse the same decoder
         const action = LATEST_DEPLOYMENT.actions.getTotkAmiiboDetail;
         const data = await this.fetchRSC(action.buildUrl({ id: amiiboId }), 'POST',
@@ -192,7 +217,7 @@ export default class ZeldaNotesApi {
     async getTotkSchemaStoneShareImage(schemaStoneId: string, lang: string = 'en-GB'): Promise<string> {
         return `${ZELDA_NOTES_WEBSERVICE_URL}/totk/schema-stones/${schemaStoneId}/shareImage.webp?lang=${lang}`;
     }
-    
+
     /** / -> /totk/schema-stones/my -> /totk/schema-stones/my/{schemaStoneId} -> tap-send-console */
     async sendTotkSchemaStoneToConsole(schemaStoneId: string) {
         const action = LATEST_DEPLOYMENT.actions.sendTotkSchemaStoneToConsole;
@@ -272,6 +297,42 @@ export default class ZeldaNotesApi {
         });
 
         return BotwRsc.decodeProfile(data);
+    }
+
+    /** / -> /botw/complete-guide */
+    async createBotwPorterSession(): Promise<{ isSuccess: boolean }> {
+        const action = LATEST_DEPLOYMENT.actions.createBotwPorterSession;
+        const data = await this.fetchRSC(
+            action.buildUrl(),
+            'POST',
+            ["0", "abc12", "complete-guide"],
+            {
+                'Cookie': `a5_token=${this.a5_token}; lang=en-GB;`,
+                'next-router-state-tree': action.stateTree(),
+                'next-action': action.action
+            }
+        )
+
+        return BotwRsc.decodeCreatePorterSession(data)
+    }
+
+    /** / -> /botw/complete-guide */
+    async getBotwCompleteGuide(): Promise<BotwCompleteGuide> {
+        const route = LATEST_DEPLOYMENT.routes.getBotwCompleteGuide;
+        const data = await this.fetchRSC(
+            route.buildUrl(),
+            'GET',
+            undefined,
+            {
+                'Cookie': `a5_token=${this.a5_token}; lang=en-GB;`,
+                'next-router-state-tree': route.stateTree(),
+                'rsc': 1
+            },
+            'binary'
+        )
+
+        debug(data)
+        return BotwRsc.decodeCompleteGuide(data)
     }
 
     static async loginWithCoral(coral: CoralApiInterface, user: NintendoAccountUserCoral) {
