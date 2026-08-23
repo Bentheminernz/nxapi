@@ -312,14 +312,14 @@ export default class ZeldaNotesApi {
      * @returns Object with:
      *  - `isSuccess` - true if the session was created
     */
-    async createBotwPorterSession(porterSessionId: string): Promise<{ isSuccess: boolean }> {
-        const action = LATEST_DEPLOYMENT.actions.createBotwPorterSession;
+    async createPorterSession(porterSessionId: string, gameId: '0' | '1'): Promise<{ isSuccess: boolean }> {
+        const action = LATEST_DEPLOYMENT.actions.createPorterSession;
         const data = await this.fetchRSC(
-            action.buildUrl(),
+            action.buildUrl(gameId),
             'POST',
             ["0", porterSessionId, "complete-guide"],
             {
-                'next-router-state-tree': action.stateTree(),
+                'next-router-state-tree': action.stateTree(gameId),
                 'next-action': action.action
             }
         )
@@ -330,14 +330,14 @@ export default class ZeldaNotesApi {
     /** / -> /botw/complete-guide
      * @param messageRequestId The ID of a `/continuous-connection/sse` message that requires acknowledgement
     */
-    async acknowledgeBotwPorterSession(messageRequestId: string): Promise<{ isSuccess: boolean }> {
-        const action = LATEST_DEPLOYMENT.actions.acknowledgeBotwPorterSession;
+    async acknowledgePorterSession(messageRequestId: string, gameId: '0' | '1'): Promise<{ isSuccess: boolean }> {
+        const action = LATEST_DEPLOYMENT.actions.acknowledgePorterSession;
         const data = await this.fetchRSC(
-            action.buildUrl(),
+            action.buildUrl(gameId),
             'POST',
             [messageRequestId],
             {
-                'next-router-state-tree': action.stateTree(),
+                'next-router-state-tree': action.stateTree(gameId),
                 'next-action': action.action
             }
         )
@@ -369,7 +369,7 @@ export default class ZeldaNotesApi {
      * @param gameId ID of the game whose map data should be streamed (`0`, BOTW).
      * @returns The active map sync event stream, and the porterSessionId for the stream
      */
-    createMapSyncEventSource(gameId: 0) {
+    createMapSyncEventSource(gameId: '0' | '1') {
         const porterSessionId = createPorterSessionId()
 
         const url = `${ZELDA_NOTES_WEBSERVICE_URL}/continuous-connection/sse?`
@@ -386,7 +386,7 @@ export default class ZeldaNotesApi {
 
         stream.addEventListener('open', () => {
             operation = operation.then(async () => {
-                const result = await this.createBotwPorterSession(porterSessionId);
+                const result = await this.createPorterSession(porterSessionId, gameId);
                 if (!result.isSuccess) throw new Error('[zelda-notes] Unable to create porter session');
             }).catch(err => {
                 debug('Error creating porter session %s', porterSessionId, err);
@@ -406,7 +406,7 @@ export default class ZeldaNotesApi {
             if (message.messageType === 'open' || !message.needsAck) return;
 
             operation = operation.then(async () => {
-                const result = await this.acknowledgeBotwPorterSession(message.messageRequestId);
+                const result = await this.acknowledgePorterSession(message.messageRequestId, message.gameId);
                 if (!result.isSuccess) throw new Error('[zelda-notes] Unable to acknowledge map sync message');
             }).catch(err => {
                 debug('Error acknowledging map sync message %s', message.messageRequestId, err);

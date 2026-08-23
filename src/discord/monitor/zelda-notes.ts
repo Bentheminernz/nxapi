@@ -1,11 +1,19 @@
-import type { MapSyncMessage } from 'zelda-notes-types/types';
-import type { BotwLocationRegionName, BotwStableRegionName, BotwTowerRegionName, BotwVillageRegionName } from 'zelda-notes-types/utils';
+import type { MapSyncMessage, TotkPlayerLayer } from 'zelda-notes-types/types';
+import type { BotwLocationRegionName, TotkLocationRegionName } from 'zelda-notes-types/utils';
 import {
     getBotwLocationImage,
     getBotwLocationName,
     getBotwStableRegion,
     getBotwTowerRegion,
     getBotwVillageRegion,
+    getTotkAbandonedMineRegion,
+    getTotkLocationImage,
+    getTotkLocationName,
+    getTotkPlayerLevel,
+    getTotkSkyArchipelagoRegion,
+    getTotkStableRegion,
+    getTotkTowerRegion,
+    getTotkVillageRegion,
 } from 'zelda-notes-types/utils';
 import ZeldaNotesApi from '../../api/zelda-notes.js';
 import { Game, PresencePlatform } from '../../api/coral-types.js';
@@ -21,10 +29,15 @@ const debug = createDebug('nxapi:discord:zelda-notes');
 const BOTW_TITLE_ID = '01007ef00011e000';
 const TOTK_TITLE_ID = '0100f2c0115b6000';
 
+type ZeldaNotesLocation =
+    | {game: 'botw'; region: BotwLocationRegionName | null; coords: [number, number, number]}
+    | {game: 'totk'; region: TotkLocationRegionName | null; coords: [number, number, number]; layer?: TotkPlayerLayer};
+
 export default class ZeldaNotesMonitor extends EmbeddedLoop {
     api: ZeldaNotesApi | null = null;
     stream: EventSource | null = null;
-    location: BotwLocationRegionName | null = null;
+    location: ZeldaNotesLocation | null = null;
+    game_type: ZeldaNotesLocation['game'] | null = null;
 
     constructor(
         readonly discord_presence: ExternalMonitorPresenceInterface,
@@ -58,8 +71,12 @@ export default class ZeldaNotesMonitor extends EmbeddedLoop {
             return LoopResult.STOP;
         }
 
+        this.game_type = title_id === BOTW_TITLE_ID ? 'botw' : 'totk';
+
         const {zeldaNotesAPI} = await ZeldaNotesApi.createWithCoral(presence.user.nso, presence.user.data.user);
-        const {stream} = zeldaNotesAPI.createMapSyncEventSource(0);
+        const { stream } = zeldaNotesAPI.createMapSyncEventSource(
+            title_id === BOTW_TITLE_ID ? '0' : '1'
+        )
 
         this.api = zeldaNotesAPI;
         this.stream = stream;
@@ -106,17 +123,34 @@ export default class ZeldaNotesMonitor extends EmbeddedLoop {
         }
 
         if (message.messageType !== 'map_sync_player_info') return;
-        this.setLocation(
-            getBotwVillageRegion(message.playerPos) ??
-            getBotwStableRegion(message.playerPos) ??
-            getBotwTowerRegion(message.playerPos),
-        );
+        if (this.game_type === 'totk') {
+            const region = getTotkVillageRegion(message.playerPos) ??
+                getTotkStableRegion(message.playerPos) ??
+                getTotkTowerRegion(message.playerPos) ??
+                getTotkAbandonedMineRegion(message.playerPos) ??
+                getTotkSkyArchipelagoRegion(message.playerPos);
+            this.setLocation({game: 'totk', region, coords: message.playerPos, layer: message.playerLayer});
+        } else {
+            const region = getBotwVillageRegion(message.playerPos) ??
+                getBotwStableRegion(message.playerPos) ??
+                getBotwTowerRegion(message.playerPos);
+            this.setLocation({game: 'botw', region, coords: message.playerPos});
+        }
     }
 
-    private setLocation(location: BotwLocationRegionName | null) {
-        if (location === this.location) return;
+    private setLocation(location: ZeldaNotesLocation | null) {
+        const level = location?.game === 'totk'
+            ? location.layer ?? getTotkPlayerLevel(location.coords)
+            : null;
+        const previous_level = this.location?.game === 'totk'
+            ? this.location.layer ?? getTotkPlayerLevel(this.location.coords)
+            : null;
+        if (location?.game === this.location?.game &&
+            location?.region === this.location?.region &&
+            level === previous_level
+        ) return;
 
-        debug('Zelda Notes location changed from %s to %s', this.location, location);
+        debug('Zelda Notes location changed from %s to %s', this.location?.region, location?.region);
         this.location = location;
         this.discord_presence.refreshPresence();
     }
@@ -137,17 +171,27 @@ export function callback(activity: DiscordActivity, game: Game, context?: Discor
     const monitor = context.monitors?.find(m => m instanceof ZeldaNotesMonitor) as ZeldaNotesMonitor | undefined;
     if (!monitor?.location) {
         activity.details = 'Exploring Hyrule';
-        return
-    };
+        return;
+    }
 
-    const location_name = getBotwLocationName(monitor.location);
-    activity.setLargeImage(
-        getBotwLocationImage(monitor.location),
-        location_name,
-    );
-    activity.setSmallImage(
-        game.imageUri,
-        game.name
-    )
-    activity.details = 'Exploring ' + location_name;
+    const location = monitor.location;
+    if (location.region) {
+        const location_name = location.game === 'totk'
+            ? getTotkLocationName(location.region)
+            : getBotwLocationName(location.region);
+        activity.setLargeImage(
+            location.game === 'totk'
+                ? getTotkLocationImage(location.region)
+                : getBotwLocationImage(location.region),
+            location_name,
+        );
+        activity.setSmallImage(
+            game.imageUri,
+            game.name,
+        );
+    }
+
+    activity.details = 'Exploring ' + (location.game === 'botw'
+        ? location.region ? getBotwLocationName(location.region) : 'Hyrule'
+        : location.layer ?? getTotkPlayerLevel(location.coords));
 }
