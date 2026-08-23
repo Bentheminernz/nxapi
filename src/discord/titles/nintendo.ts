@@ -1,5 +1,6 @@
 import { Title } from '../types.js';
 import SplatNet3Monitor, { callback as SplatNet3ActivityCallback } from '../monitor/splatoon3.js';
+import ZeldaNotesMonitor, { callback as ZeldaNotesActivityCallback } from '../monitor/zelda-notes.js';
 
 export const titles: Title[] = [
     {
@@ -231,6 +232,8 @@ export const titles: Title[] = [
         client: '966102432838996009',
         showPlayingOnline: true,
         showActiveEvent: true,
+        monitor: ZeldaNotesMonitor,
+        callback: ZeldaNotesActivityCallback,
     },
 
     {
