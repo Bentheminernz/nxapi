@@ -7,7 +7,7 @@ import { DiscordPresenceConfiguration, DiscordPresenceExternalMonitorsConfigurat
 import { CurrentUser, Friend, CoralError, PresenceGame } from '../../api/coral-types.js';
 import { ErrorResponse } from '../../api/util.js';
 import { ZncDiscordPresence, ZncProxyDiscordPresence } from '../../common/presence.js';
-import { NotificationManager } from '../../common/notify.js';
+import { ExternalMonitorNotification, NotificationManager } from '../../common/notify.js';
 import createDebug from '../../util/debug.js';
 import { LoopResult } from '../../util/loop.js';
 import { DiscordPresence, DiscordPresencePlayTime, ErrorResult } from '../../discord/types.js';
@@ -613,6 +613,16 @@ export class ElectronNotificationManager extends NotificationManager {
                 (currenttitle.sysDescription ? '\n' + currenttitle.sysDescription : '')})!,
             icon: await tryGetNativeImageFromUrl(friend.image2Uri),
         }).show();
+    }
+
+    async onExternalMonitorNotification(notification: ExternalMonitorNotification) {
+        new Notification({
+            title: notification.title,
+            body: notification.body,
+            icon: notification.icon_url
+                ? await tryGetNativeImageFromUrl(notification.icon_url)
+                : undefined,
+        }).show()
     }
 }
 

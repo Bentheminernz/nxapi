@@ -98,6 +98,12 @@ export class ZncNotifications extends Loop {
     }
 }
 
+export interface ExternalMonitorNotification {
+    title: string;
+    body: string;
+    icon_url?: string;
+}
+
 export class NotificationManager {
     onPresenceUpdated?(friend: CurrentUser<false> | Friend, prev?: CurrentUser<false> | Friend, type?: PresenceEvent, naid?: string, ir?: boolean): void;
 
@@ -105,6 +111,7 @@ export class NotificationManager {
     onFriendOffline?(friend: CurrentUser<false> | Friend, prev?: CurrentUser<false> | Friend, naid?: string, ir?: boolean): void;
     onFriendPlayingChangeTitle?(friend: CurrentUser<false> | Friend, prev?: CurrentUser<false> | Friend, naid?: string, ir?: boolean): void;
     onFriendTitleStateChange?(friend: CurrentUser<false> | Friend, prev?: CurrentUser<false> | Friend, naid?: string, ir?: boolean): void;
+    onExternalMonitorNotification?(notification: ExternalMonitorNotification): void | Promise<void>;
 
     onlinefriends = new Map</** NA ID */ string, (CurrentUser<false> | Friend)[]>();
     accounts = new Map</** NSA ID */ string, /** NA ID */ string>();

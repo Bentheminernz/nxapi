@@ -1239,4 +1239,11 @@ export const titles: Title[] = [
         showPlayingOnline: true,
         showActiveEvent: true,
     },
+    // {
+    //     The Legend of Zelda: Tears of the Kingdom
+    //     id: '0100f2c0115b6000',
+    //     client: '',
+    //     showPlayTime: true,
+    //     showActiveEvent: true
+    // }
 ];
