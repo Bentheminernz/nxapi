@@ -290,7 +290,15 @@ export const preferences_window = {
         heading: 'SplatNet 3',
         discord: 'Enable enhanced Discord Rich Presence for Splatoon 3',
         discord_help_1: 'Uses SplatNet 3 to retrieve additional presence information while playing Splatoon 3. You must be using a secondary Nintendo Account that is friends with your main account to fetch your presence, and the secondary account must be able to access SplatNet 3.',
+        discord_help_self: 'Enhanced Splatoon 3 information is not available when sharing the authenticated user\'s own presence.',
         discord_help_2: 'When using a presence URL that returns Splatoon 3 data additional presence information will be shown regardless of this setting.',
+    },
+
+    zeldanotes: {
+        heading: 'Zelda Notes',
+        discord: 'Enable enhanced Discord Rich Presence for compatible The Legend of Zelda titles',
+        discord_help_1: 'Uses Zelda Notes to retrieve additonal presence information while playing compatible The Legend of Zelda titles with their respective upgrade packs on Nintendo Switch 2 Systems. You must be using your Nintendo Account to fetch yourpresence, your Nintendo Account must also be able to access Zelda Notes',
+        discord_help_2: 'This feature is incompatible with using a presence URL or another account for presence. It also only supports Nintendo Switch 2 Systems.'
     },
 
     miscellaneous: {
@@ -362,11 +370,13 @@ export const discordsetup_window = {
     title: 'Discord Rich Presence setup',
 
     mode_heading: '1. Select mode',
+    mode_coral_self: 'Share the selected user\'s own presence',
     mode_coral_friend: 'Select a user that is friends with the user you want to share',
     mode_url: 'Enter a URL that returns the presence data you want to share',
     mode_none: 'Disable',
 
     coral_user_heading: '2. Select user',
+    coral_user_help_self: 'This is the user whose presence you want to share.',
     coral_user_help: 'This user must be friends with the user you want to share.',
     coral_friend_heading: '3. Select friend',
     coral_friend_help: 'This is the user you want to share.',

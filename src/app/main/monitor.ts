@@ -13,6 +13,7 @@ import { LoopResult } from '../../util/loop.js';
 import { DiscordPresence, DiscordPresencePlayTime, ErrorResult } from '../../discord/types.js';
 import { DiscordRpcClient } from '../../discord/rpc.js';
 import SplatNet3Monitor, { getConfigFromAppConfig as getSplatNet3MonitorConfigFromAppConfig } from '../../discord/monitor/splatoon3.js';
+import ZeldaNotesMonitor from '../../discord/monitor/zelda-notes.js';
 import { ErrorDescription } from '../../util/errors.js';
 import { CoralApiInterface, CoralErrorResponse } from '../../api/coral.js';
 import { NintendoAccountAuthErrorResponse, NintendoAccountErrorResponse } from '../../api/na.js';
@@ -272,7 +273,16 @@ export class PresenceMonitorManager {
         const handler: ZncDiscordPresence['discord']['onWillStartMonitor'] = monitor => {
             if (!(presence_monitor instanceof EmbeddedPresenceMonitor)) return null;
             const {storage, token} = presence_monitor;
-            if (monitor === SplatNet3Monitor) return getSplatNet3MonitorConfigFromAppConfig(config, storage, token);
+            if (monitor === SplatNet3Monitor) {
+                if (!presence_monitor.presence_user ||
+                    presence_monitor.presence_user === presence_monitor.user.data.nsoAccount.user.nsaId
+                ) return null;
+                return getSplatNet3MonitorConfigFromAppConfig(config, storage, token);
+            }
+            if (monitor === ZeldaNotesMonitor) {
+                if (presence_monitor.presence_user !== presence_monitor.user.data.nsoAccount.user.nsaId) return null;
+                return config.enable_zelda_notes_monitoring ? true : null;
+            }
             return null;
         };
         this.discord_external_monitor_config.set(handler, config);
@@ -316,6 +326,7 @@ export class PresenceMonitorManager {
             });
             this.app.store.saveMonitorState(this);
             this.app.menu?.updateMenu();
+            this.app.store.emit('update-discord-presence-source', source);
             return;
         }
 

@@ -46,6 +46,7 @@ export interface DiscordPresenceSourceUrl {
 
 export interface DiscordPresenceExternalMonitorsConfiguration {
     enable_splatnet3_monitoring?: boolean;
+    enable_zelda_notes_monitoring?: boolean;
 }
 
 export interface DiscordStatus {

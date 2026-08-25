@@ -1247,5 +1247,12 @@ export const titles: Title[] = [
         showActiveEvent: true,
         monitor: ZeldaNotesMonitor,
         callback: ZeldaNotesActivityCallback
+    },
+    {
+        // Splatoon Raiders
+        id: '0400380020056000',
+        client: '1541738728676921404',
+        showPlayTime: true,
+        showActiveEvent: true
     }
 ];

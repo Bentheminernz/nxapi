@@ -81,13 +81,21 @@ function _Preferences(props: {
         await ipc.setDiscordPresenceOptions({...discord_options, show_play_time});
         forceRefreshDiscordOptions();
     }, [ipc, discord_options]);
+
+    const [discord_presence_source, discord_presence_source_state] = useDiscordPresenceSource();
+    const discord_presence_self = !!discord_presence_source && 'na_id' in discord_presence_source &&
+        !discord_presence_source.friend_nsa_id;
+
     const setDiscordEnableSplatNet3Monitor = useCallback(async (enable_splatnet3_monitoring: boolean | 'mixed') => {
         await ipc.setDiscordPresenceOptions({...discord_options, monitors: {...discord_options?.monitors,
             enable_splatnet3_monitoring: !!enable_splatnet3_monitoring}});
         forceRefreshDiscordOptions();
     }, [ipc, discord_options]);
-
-    const [discord_presence_source, discord_presence_source_state] = useDiscordPresenceSource();
+    const setDiscordEnableZeldaNotesMonitor = useCallback(async (enable_zelda_notes_monitoring: boolean | 'mixed') => {
+        await ipc.setDiscordPresenceOptions({ ...discord_options, monitors: {...discord_options?.monitors,
+            enable_zelda_notes_monitoring: !!enable_zelda_notes_monitoring}});
+        forceRefreshDiscordOptions();
+    }, [ipc, discord_options]);
 
     const discord_presence_source_user = discord_presence_source && 'na_id' in discord_presence_source ?
         discord_presence_source.friend_nsa_id ?
@@ -275,17 +283,51 @@ function _Preferences(props: {
             <View style={styles.sectionRight}>
                 <View style={[styles.checkboxContainer]}>
                     <CheckBox
-                        value={discord_options?.monitors?.enable_splatnet3_monitoring ?? false}
+                        value={!discord_presence_self &&
+                            (discord_options?.monitors?.enable_splatnet3_monitoring ?? false)}
                         onValueChange={setDiscordEnableSplatNet3Monitor}
+                        disabled={discord_presence_self}
                         color={'#' + (accent_colour ?? DEFAULT_ACCENT_COLOUR)}
                         style={styles.checkbox}
                     />
-                    <TouchableOpacity style={styles.checkboxLabel} onPress={() => setDiscordEnableSplatNet3Monitor(!discord_options?.monitors?.enable_splatnet3_monitoring)}>
+                    <TouchableOpacity
+                        disabled={discord_presence_self}
+                        style={[styles.checkboxLabel, discord_presence_self ? styles.disabled : null]}
+                        onPress={() => setDiscordEnableSplatNet3Monitor(!discord_options?.monitors?.enable_splatnet3_monitoring)}
+                    >
                         <Text style={[styles.checkboxLabelText, theme.text]}>{t('splatnet3.discord')}</Text>
                     </TouchableOpacity>
                 </View>
-                <Text style={[styles.help, theme.text]}>{t('splatnet3.discord_help_1')}</Text>
+                <Text style={[styles.help, theme.text]}>{t(discord_presence_self ?
+                    'splatnet3.discord_help_self' : 'splatnet3.discord_help_1')}</Text>
                 <Text style={[styles.help, theme.text]}>{t('splatnet3.discord_help_2')}</Text>
+            </View>
+        </View>
+
+        <View style={styles.section}>
+            <View style={styles.sectionLeft}>
+                <Text style={[styles.label, theme.text]}>{t('zeldanotes.heading')}</Text>
+            </View>
+            <View style={styles.sectionRight}>
+                <View style={styles.checkboxContainer}>
+                    <CheckBox
+                        value={discord_presence_self &&
+                            (discord_options?.monitors?.enable_zelda_notes_monitoring ?? false)}
+                        onValueChange={setDiscordEnableZeldaNotesMonitor}
+                        disabled={!discord_presence_self}
+                        color={'#' + (accent_colour ?? DEFAULT_ACCENT_COLOUR)}
+                        style={styles.checkbox}
+                    />
+                    <TouchableOpacity
+                        disabled={!discord_presence_self}
+                        style={[styles.checkboxLabel, !discord_presence_self ? styles.disabled : null]}
+                        onPress={() => setDiscordEnableZeldaNotesMonitor(!discord_options?.monitors?.enable_zelda_notes_monitoring)}
+                    >
+                        <Text style={[styles.checkboxLabelText, theme.text]}>{t('zeldanotes.discord')}</Text>
+                    </TouchableOpacity>
+                </View>
+                <Text style={[styles.help, theme.text]}>{t('zeldanotes.discord_help_1')}</Text>
+                <Text style={[styles.help, theme.text]}>{t('zeldanotes.discord_help_2')}</Text>
             </View>
         </View>
 

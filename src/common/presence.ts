@@ -204,15 +204,18 @@ class ZncDiscordPresenceClient {
         if (!instance) return;
 
         debug('Updating monitor %s config', monitor.name, config);
+        const game = this.last_presence && 'name' in this.last_presence.game
+            ? this.last_presence.game
+            : undefined;
 
         try {
             if (await instance.onUpdateConfig?.(config)) {
                 debug('Updated monitor %s config', monitor.name);
             } else {
-                await this.forceRestartMonitor(monitor, config /* , game */);
+                await this.forceRestartMonitor(monitor, config, game);
             }
         } catch (err) {
-            await this.forceRestartMonitor(monitor, config /* , game */);
+            await this.forceRestartMonitor(monitor, config, game);
         }
     }
 

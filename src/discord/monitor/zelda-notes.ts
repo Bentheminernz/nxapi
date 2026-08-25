@@ -41,13 +41,25 @@ export default class ZeldaNotesMonitor extends EmbeddedLoop {
 
     constructor(
         readonly discord_presence: ExternalMonitorPresenceInterface,
-        config: null,
+        protected config: boolean | null,
         readonly game?: Game
     ) {
         super();
     }
 
+    onUpdateConfig(config: boolean | null) {
+        if (!!config !== !!this.config) return false;
+
+        this.config = config;
+        return true;
+    }
+
     async init() {
+        if (!this.config) {
+            debug('Not enabling Zelda Notes monitor - not configured');
+            return LoopResult.STOP;
+        }
+
         const presence = this.discord_presence.znc_discord_presence;
         const title_id = this.game ? getTitleIdFromEcUrl(this.game.shopUri) : null;
 
@@ -114,6 +126,7 @@ export default class ZeldaNotesMonitor extends EmbeddedLoop {
         if (message.messageType === 'memory_play') {
             const presence = this.discord_presence.znc_discord_presence;
             if (presence instanceof ZncDiscordPresence) {
+                debug('Memory Unlocked!')
                 void Promise.resolve(presence.notifications.onExternalMonitorNotification?.({
                     title: 'Zelda Notes',
                     body: 'New Voice Memory Unlocked! Listen to it on Zelda Notes',
