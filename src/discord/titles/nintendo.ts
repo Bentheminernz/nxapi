@@ -1242,6 +1242,7 @@ export const titles: Title[] = [
     {
         // The Legend of Zelda: Tears of the Kingdom
         id: '0100f2c0115b6000',
+        client: '1541044242388881458', // test one by Ben, should be changed to an Ellie owned one
         showPlayTime: true,
         showActiveEvent: true,
         monitor: ZeldaNotesMonitor,

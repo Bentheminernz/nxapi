@@ -317,7 +317,7 @@ export default class ZeldaNotesApi {
         const data = await this.fetchRSC(
             action.buildUrl(gameId),
             'POST',
-            ["0", porterSessionId, "complete-guide"],
+            [gameId, porterSessionId, "complete-guide"],
             {
                 'next-router-state-tree': action.stateTree(gameId),
                 'next-action': action.action

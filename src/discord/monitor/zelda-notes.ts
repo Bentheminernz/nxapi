@@ -175,10 +175,14 @@ export function callback(activity: DiscordActivity, game: Game, context?: Discor
     }
 
     const location = monitor.location;
-    if (location.region) {
-        const location_name = location.game === 'totk'
+    const location_name = location.region
+        ? location.game === 'totk'
             ? getTotkLocationName(location.region)
-            : getBotwLocationName(location.region);
+            : getBotwLocationName(location.region)
+        : location.game === 'totk'
+            ? `the ${getTotkPlayerLevel(location.coords)}`
+            : 'Hyrule';
+    if (location.region) {
         activity.setLargeImage(
             location.game === 'totk'
                 ? getTotkLocationImage(location.region)
@@ -191,7 +195,5 @@ export function callback(activity: DiscordActivity, game: Game, context?: Discor
         );
     }
 
-    activity.details = 'Exploring ' + (location.game === 'botw'
-        ? location.region ? getBotwLocationName(location.region) : 'Hyrule'
-        : location.layer ?? getTotkPlayerLevel(location.coords));
+    activity.details = 'Exploring ' + location_name;
 }
