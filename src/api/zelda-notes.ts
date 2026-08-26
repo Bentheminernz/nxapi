@@ -341,7 +341,7 @@ export default class ZeldaNotesApi {
                 'next-action': action.action
             }
         )
-        debug('ack', data)
+
         return BotwRsc.decodeBotwPorterSession(data)
     }
 

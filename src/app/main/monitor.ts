@@ -281,7 +281,9 @@ export class PresenceMonitorManager {
             }
             if (monitor === ZeldaNotesMonitor) {
                 if (presence_monitor.presence_user !== presence_monitor.user.data.nsoAccount.user.nsaId) return null;
-                return config.enable_zelda_notes_monitoring ? true : null;
+                return config.enable_zelda_notes_monitoring ? {
+                    enable_notifications: config.enable_zelda_notes_notifications ?? true,
+                } : null;
             }
             return null;
         };

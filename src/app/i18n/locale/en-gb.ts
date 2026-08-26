@@ -298,7 +298,9 @@ export const preferences_window = {
         heading: 'Zelda Notes',
         discord: 'Enable enhanced Discord Rich Presence for compatible The Legend of Zelda titles',
         discord_help_1: 'Uses Zelda Notes to retrieve additonal presence information while playing compatible The Legend of Zelda titles with their respective upgrade packs on Nintendo Switch 2 Systems. You must be using your Nintendo Account to fetch yourpresence, your Nintendo Account must also be able to access Zelda Notes',
-        discord_help_2: 'This feature is incompatible with using a presence URL or another account for presence. It also only supports Nintendo Switch 2 Systems.'
+        discord_help_2: 'This feature is incompatible with using a presence URL or another account for presence. It also only supports Nintendo Switch 2 Systems.',
+        notifications: 'Show Zelda Notes notifications',
+        notifications_help: 'Shows a notification when Zelda Notes reports that a Voice Memory has been located.',
     },
 
     miscellaneous: {

@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, Notification, session, Settings } from 'electron';
+import { app, BrowserWindow, ipcMain, Notification, screen, session, Settings } from 'electron';
 import process from 'node:process';
 import * as path from 'node:path';
 import { EventEmitter } from 'node:events';
@@ -114,6 +114,10 @@ export class App {
         }
 
         const window = createModalWindow(WindowType.PREFERENCES, {});
+        const workArea = screen.getDisplayMatching(window.getBounds()).workArea;
+        const [maxWidth] = window.getMaximumSize();
+
+        window.setMaximumSize(maxWidth, Math.floor(workArea.height * 0.8));
 
         window.on('closed', () => this.preferences_window = null);
 

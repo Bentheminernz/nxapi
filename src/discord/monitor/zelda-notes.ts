@@ -33,21 +33,26 @@ type ZeldaNotesLocation =
     | {game: 'botw'; region: BotwLocationRegionName | null; coords: [number, number, number]}
     | {game: 'totk'; region: TotkLocationRegionName | null; coords: [number, number, number]; layer?: TotkPlayerLayer};
 
+export interface ZeldaNotesMonitorConfig {
+    enable_notifications: boolean;
+}
+
 export default class ZeldaNotesMonitor extends EmbeddedLoop {
     api: ZeldaNotesApi | null = null;
     stream: EventSource | null = null;
     location: ZeldaNotesLocation | null = null;
     game_type: ZeldaNotesLocation['game'] | null = null;
+    discovered_memories: number[] = [];
 
     constructor(
         readonly discord_presence: ExternalMonitorPresenceInterface,
-        protected config: boolean | null,
+        protected config: ZeldaNotesMonitorConfig | null,
         readonly game?: Game
     ) {
         super();
     }
 
-    onUpdateConfig(config: boolean | null) {
+    onUpdateConfig(config: ZeldaNotesMonitorConfig | null) {
         if (!!config !== !!this.config) return false;
 
         this.config = config;
@@ -126,12 +131,17 @@ export default class ZeldaNotesMonitor extends EmbeddedLoop {
         if (message.messageType === 'memory_play') {
             const presence = this.discord_presence.znc_discord_presence;
             if (presence instanceof ZncDiscordPresence) {
-                debug('Memory Unlocked!')
-                void Promise.resolve(presence.notifications.onExternalMonitorNotification?.({
-                    title: 'Zelda Notes',
-                    body: 'New Voice Memory Unlocked! Listen to it on Zelda Notes',
-                    icon_url: 'https://api.lp1.87abc152.srv.nintendo.net/_next/image?url=%2F_next%2Fstatic%2Fmedia%2Flogo_en.b9ee032a.png&w=256&q=90'
-                })).catch(err => debug('Unable to show Zelda Notes notification', err));
+                if (this.config?.enable_notifications &&
+                    !this.discovered_memories.includes(message.memoryId)
+                ) {
+                    void Promise.resolve(presence.notifications.onExternalMonitorNotification?.({
+                        title: 'Zelda Notes',
+                        body: 'Voice Memory Located! Listen to it on Zelda Notes.',
+                        icon_url: 'https://api.lp1.87abc152.srv.nintendo.net/_next/image?url=%2F_next%2Fstatic%2Fmedia%2Flogo_en.b9ee032a.png&w=256&q=90'
+                    })).catch(err => debug('Unable to show Zelda Notes notification', err));
+
+                    this.discovered_memories.push(message.memoryId);
+                }
             }
         }
 

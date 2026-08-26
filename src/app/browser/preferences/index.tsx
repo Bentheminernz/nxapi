@@ -96,6 +96,11 @@ function _Preferences(props: {
             enable_zelda_notes_monitoring: !!enable_zelda_notes_monitoring}});
         forceRefreshDiscordOptions();
     }, [ipc, discord_options]);
+    const setDiscordEnableZeldaNotesNotifications = useCallback(async (enable_zelda_notes_notifications: boolean | 'mixed') => {
+        await ipc.setDiscordPresenceOptions({...discord_options, monitors: {...discord_options?.monitors,
+            enable_zelda_notes_notifications: !!enable_zelda_notes_notifications}});
+        forceRefreshDiscordOptions();
+    }, [ipc, discord_options]);
 
     const discord_presence_source_user = discord_presence_source && 'na_id' in discord_presence_source ?
         discord_presence_source.friend_nsa_id ?
@@ -328,6 +333,35 @@ function _Preferences(props: {
                 </View>
                 <Text style={[styles.help, theme.text]}>{t('zeldanotes.discord_help_1')}</Text>
                 <Text style={[styles.help, theme.text]}>{t('zeldanotes.discord_help_2')}</Text>
+
+                <View style={[styles.checkboxContainer, styles.checkboxContainerMargin]}>
+                    <CheckBox
+                        value={discord_presence_self &&
+                            (discord_options?.monitors?.enable_zelda_notes_monitoring ?? false) &&
+                            (discord_options?.monitors?.enable_zelda_notes_notifications ?? true)}
+                        onValueChange={setDiscordEnableZeldaNotesNotifications}
+                        disabled={!discord_presence_self ||
+                            !discord_options?.monitors?.enable_zelda_notes_monitoring}
+                        color={'#' + (accent_colour ?? DEFAULT_ACCENT_COLOUR)}
+                        style={styles.checkbox}
+                    />
+                    <TouchableOpacity
+                        disabled={!discord_presence_self ||
+                            !discord_options?.monitors?.enable_zelda_notes_monitoring}
+                        style={[
+                            styles.checkboxLabel,
+                            !discord_presence_self || !discord_options?.monitors?.enable_zelda_notes_monitoring
+                                ? styles.disabled
+                                : null,
+                        ]}
+                        onPress={() => setDiscordEnableZeldaNotesNotifications(
+                            !(discord_options?.monitors?.enable_zelda_notes_notifications ?? true)
+                        )}
+                    >
+                        <Text style={[styles.checkboxLabelText, theme.text]}>{t('zeldanotes.notifications')}</Text>
+                    </TouchableOpacity>
+                </View>
+                <Text style={[styles.help, theme.text]}>{t('zeldanotes.notifications_help')}</Text>
             </View>
         </View>
 
