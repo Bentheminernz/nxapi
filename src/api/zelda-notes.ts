@@ -35,6 +35,7 @@ export default class ZeldaNotesApi {
         const response = await fetch(ZELDA_NOTES_WEBSERVICE_URL + url, {
             method,
             headers: Object.assign({
+                // TODO: android
                 'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148'
             }, headers)
         });
@@ -75,6 +76,7 @@ export default class ZeldaNotesApi {
         const response = await fetch(ZELDA_NOTES_WEBSERVICE_URL + url, {
             method,
             headers: Object.assign({
+                // TODO: Android
                 'User-Agent':
                     'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) ' +
                     'AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148',
@@ -122,11 +124,12 @@ export default class ZeldaNotesApi {
     }
 
     /** * */
-    async getA5Token(GWT: string): Promise<string> {
+    static async getA5Token(GWT: string): Promise<string> {
         const url = ZELDA_NOTES_WEBSERVICE_URL + '/auth';
         const opts = {
             method: 'GET',
             headers: {
+                // TODO Android
                 'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148',
                 'X-GameWebToken': GWT,
             }
@@ -307,7 +310,7 @@ export default class ZeldaNotesApi {
         return BotwRsc.decodeProfile(data);
     }
 
-    /** / -> /botw/complete-guide
+    /** / -> /{game}/complete-guide
      * @param porterSessionId The session ID subscribed to in `/continuous-connection/sse`
      * @returns Object with:
      *  - `isSuccess` - true if the session was created
@@ -327,7 +330,7 @@ export default class ZeldaNotesApi {
         return BotwRsc.decodeBotwPorterSession(data)
     }
 
-    /** / -> /botw/complete-guide
+    /** / -> /{game}/complete-guide
      * @param messageRequestId The ID of a `/continuous-connection/sse` message that requires acknowledgement
     */
     async acknowledgePorterSession(messageRequestId: string, gameId: '0' | '1'): Promise<{ isSuccess: boolean }> {
@@ -336,6 +339,22 @@ export default class ZeldaNotesApi {
             action.buildUrl(gameId),
             'POST',
             [messageRequestId],
+            {
+                'next-router-state-tree': action.stateTree(gameId),
+                'next-action': action.action
+            }
+        )
+
+        return BotwRsc.decodeBotwPorterSession(data)
+    }
+
+    /** / -> /{game}/complete-guide */
+    async endPorterSession(gameId: '0' | '1', porterSessionId: string, gameSessionId: string): Promise<{ isSuccess: boolean }> {
+        const action = LATEST_DEPLOYMENT.actions.endPorterSession;
+        const data = await this.fetchRSC(
+            action.buildUrl(gameId),
+            'POST',
+            [gameId, porterSessionId, gameId],
             {
                 'next-router-state-tree': action.stateTree(gameId),
                 'next-action': action.action
@@ -370,7 +389,8 @@ export default class ZeldaNotesApi {
      * @returns The active map sync event stream, and the porterSessionId for the stream
      */
     createMapSyncEventSource(gameId: '0' | '1') {
-        const porterSessionId = createPorterSessionId()
+        const porterSessionId = createPorterSessionId();
+        let gameSessionId: string;
 
         const url = `${ZELDA_NOTES_WEBSERVICE_URL}/continuous-connection/sse?`
             + new URLSearchParams({ gameId: gameId.toString(), porterSessionId }).toString();
@@ -379,6 +399,7 @@ export default class ZeldaNotesApi {
             headers: () => ({
                 'Cookie': `a5_token=${this.a5_token}; lang=en-GB;`,
             }),
+            // TODO: android
             useragent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148'
         });
 
@@ -404,6 +425,7 @@ export default class ZeldaNotesApi {
             }
 
             if (message.messageType === 'open' || !message.needsAck) return;
+            gameSessionId = message.gameSessionId;
 
             operation = operation.then(async () => {
                 const result = await this.acknowledgePorterSession(message.messageRequestId, message.gameId);
@@ -411,6 +433,15 @@ export default class ZeldaNotesApi {
             }).catch(err => {
                 debug('Error acknowledging map sync message %s', message.messageRequestId, err);
             });
+        });
+
+        stream.addEventListener('close', event => {
+            operation = operation.then(async () => {
+                const result = await this.endPorterSession(gameId, porterSessionId, gameSessionId)
+                if (!result.isSuccess) throw new Error('[zelda-notes] Unable to end the porter session')
+            }).catch(err => {
+                debug('Error creating porter session %s', porterSessionId, err);
+            })
         });
 
         return {
@@ -428,8 +459,7 @@ export default class ZeldaNotesApi {
         webserviceToken: string,
         user: NintendoAccountUserCoral
     ) {
-        // todo: why prototype?
-        const a5_token = await this.prototype.getA5Token(webserviceToken);
+        const a5_token = await this.getA5Token(webserviceToken);
         debug('logged in to Zelda Notes with Nintendo Account user %s (id: %s)', user.nickname, user.id);
         return {
             a5_token,

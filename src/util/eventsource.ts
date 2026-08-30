@@ -340,9 +340,13 @@ export default class EventSource {
     close() {
         debug('Closing', this);
 
+        if (this._closed) return;
+
         this._closed = true;
         this._controller?.abort();
         EventSource.connections.delete(this);
+
+        this.dispatchEvent(new Event('close'));
     }
 
     dispatchEvent(event: Event) {
