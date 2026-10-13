@@ -18,6 +18,7 @@ import { ErrorResponse, ResponseSymbol } from '../api/util.js';
 import { CoralUser } from './users.js';
 import { EmbeddedSplatNet2Monitor, ZncNotifications } from './notify.js';
 import { StatusUpdateMonitor, StatusUpdateSourceHandle } from './status.js';
+import ZeldaNotesMonitor from '../discord/monitor/zelda-notes.js';
 
 const debug = createDebug('nxapi:nso:presence');
 const debugEventStream = createDebug('nxapi:nso:presence:sse');
