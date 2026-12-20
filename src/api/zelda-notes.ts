@@ -1,5 +1,5 @@
 import createDebug from '../util/debug.js';
-import { CoralApiInterface, NintendoAccountUserCoral } from './coral.js';
+import CoralApi, { CoralApiInterface, NintendoAccountUserCoral } from './coral.js';
 import { getSetCookies } from 'undici';
 import { BotwRsc, TotkRsc } from 'zelda-notes-types/rsc';
 import type { TotkPlayReport, TotkSchemaStone, TotkProfile, TotkAmiibo, TotkProfileAchievementId, TotkProfileAchievementDetailResponse, TotkItemExchangeResponse, TotkVoiceMemoryData, BotwProfile, BotwCompleteGuide, MapSyncMessage } from 'zelda-notes-types/types';
@@ -315,7 +315,7 @@ export default class ZeldaNotesApi {
      * @returns Object with:
      *  - `isSuccess` - true if the session was created
     */
-    async createPorterSession(porterSessionId: string, gameId: '0' | '1'): Promise<{ isSuccess: boolean }> {
+    async createPorterSession(porterSessionId: string, gameId: '0' | '1' | '2'): Promise<{ isSuccess: boolean }> {
         const action = LATEST_DEPLOYMENT.actions.createPorterSession;
         const data = await this.fetchRSC(
             action.buildUrl(gameId),
@@ -333,7 +333,7 @@ export default class ZeldaNotesApi {
     /** / -> /{game}/complete-guide
      * @param messageRequestId The ID of a `/continuous-connection/sse` message that requires acknowledgement
     */
-    async acknowledgePorterSession(messageRequestId: string, gameId: '0' | '1'): Promise<{ isSuccess: boolean }> {
+    async acknowledgePorterSession(messageRequestId: string, gameId: '0' | '1' | '2'): Promise<{ isSuccess: boolean }> {
         const action = LATEST_DEPLOYMENT.actions.acknowledgePorterSession;
         const data = await this.fetchRSC(
             action.buildUrl(gameId),
@@ -349,7 +349,7 @@ export default class ZeldaNotesApi {
     }
 
     /** / -> /{game}/complete-guide */
-    async endPorterSession(gameId: '0' | '1', porterSessionId: string, gameSessionId: string): Promise<{ isSuccess: boolean }> {
+    async endPorterSession(gameId: '0' | '1' | '2', porterSessionId: string, gameSessionId: string): Promise<{ isSuccess: boolean }> {
         const action = LATEST_DEPLOYMENT.actions.endPorterSession;
         const data = await this.fetchRSC(
             action.buildUrl(gameId),
@@ -388,7 +388,7 @@ export default class ZeldaNotesApi {
      * @param gameId ID of the game whose map data should be streamed (`0`, BOTW).
      * @returns The active map sync event stream, and the porterSessionId for the stream
      */
-    createMapSyncEventSource(gameId: '0' | '1') {
+    createMapSyncEventSource(gameId: '0' | '1' | '2') {
         const porterSessionId = createPorterSessionId();
         let gameSessionId: string;
 
@@ -466,7 +466,7 @@ export default class ZeldaNotesApi {
         }
     }
 
-    static async createWithCoral(coral: CoralApiInterface, user: NintendoAccountUserCoral) {
+    static async createWithCoral(coral: CoralApi, user: NintendoAccountUserCoral) {
         const data = await this.loginWithCoral(coral, user);
         debug('creating Zelda Notes API instance');
         const zeldaNotesAPI = this.createWithSavedToken(data.a5_token);

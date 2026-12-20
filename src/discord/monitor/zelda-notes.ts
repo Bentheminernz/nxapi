@@ -1,4 +1,4 @@
-import type { MapSyncMessage, TotkPlayerLayer } from 'zelda-notes-types/types';
+import type { MapSyncMessage, TotkMapSyncPlayerInfoMessage, TotkPlayerLayer } from 'zelda-notes-types/types';
 import type { BotwLocationRegionName, TotkLocationRegionName } from 'zelda-notes-types/utils';
 import {
     getBotwLocationImage,
@@ -24,10 +24,12 @@ import { EmbeddedLoop, LoopResult } from '../../util/loop.js';
 import { getTitleIdFromEcUrl } from '../../util/misc.js';
 import { DiscordPresenceContext } from '../types.js';
 import { DiscordActivity } from '../util.js';
+import CoralApi from '../../api/coral.js';
 
 const debug = createDebug('nxapi:discord:zelda-notes');
 const BOTW_TITLE_ID = '01007ef00011e000';
 const TOTK_TITLE_ID = '0100f2c0115b6000';
+const OOT_TITLE_ID = '0400486024dec000';
 
 type ZeldaNotesLocation =
     | {game: 'botw'; region: BotwLocationRegionName | null; coords: [number, number, number]}
@@ -90,9 +92,13 @@ export default class ZeldaNotesMonitor extends EmbeddedLoop {
 
         this.game_type = title_id === BOTW_TITLE_ID ? 'botw' : 'totk';
 
-        const {zeldaNotesAPI} = await ZeldaNotesApi.createWithCoral(presence.user.nso, presence.user.data.user);
+        if (!(presence.user.nso instanceof CoralApi)) {
+            throw new Error("API proxy isn't supported")
+        }
+
+        const { zeldaNotesAPI } = await ZeldaNotesApi.createWithCoral(presence.user.nso, presence.user.data.user);
         const { stream } = zeldaNotesAPI.createMapSyncEventSource(
-            title_id === BOTW_TITLE_ID ? '0' : '1'
+            title_id === BOTW_TITLE_ID ? '0' : title_id === TOTK_TITLE_ID ? '1' : '2'
         )
 
         this.api = zeldaNotesAPI;
@@ -152,7 +158,9 @@ export default class ZeldaNotesMonitor extends EmbeddedLoop {
                 getTotkTowerRegion(message.playerPos) ??
                 getTotkAbandonedMineRegion(message.playerPos) ??
                 getTotkSkyArchipelagoRegion(message.playerPos);
-            this.setLocation({game: 'totk', region, coords: message.playerPos, layer: message.playerLayer});
+            // this.setLocation({game: 'totk', region, coords: message.playerPos, layer: message.playerLayer });
+            // readd layer OOT
+            this.setLocation({game: 'totk', region, coords: message.playerPos });
         } else {
             const region = getBotwVillageRegion(message.playerPos) ??
                 getBotwStableRegion(message.playerPos) ??

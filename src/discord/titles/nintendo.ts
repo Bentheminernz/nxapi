@@ -1254,5 +1254,14 @@ export const titles: Title[] = [
         client: '1541738728676921404',
         showPlayTime: true,
         showActiveEvent: true
+    },
+    {
+        // The Legend of Zelda: Ocarina of Time
+        id: '0400486024dec000',
+        client: '1567829375682879518',
+        showPlayTime: true,
+        showActiveEvent: true,
+        monitor: ZeldaNotesMonitor,
+        callback: ZeldaNotesActivityCallback,
     }
 ];
