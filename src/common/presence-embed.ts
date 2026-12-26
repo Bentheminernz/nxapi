@@ -1,7 +1,7 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { Request } from 'express';
-import { CoopRule, FestVoteState, FriendOnlineState, StageScheduleResult } from 'splatnet3-types/splatnet3';
+import { CoopRule, FestVoteState, FriendOnlineState, StageScheduleResult } from '@benlawrencenz/splatnet3-types/splatnet3';
 import { dir } from '../util/product.js';
 import createDebug from '../util/debug.js';
 import { PresenceGame, PresenceState } from '../api/coral-types.js';

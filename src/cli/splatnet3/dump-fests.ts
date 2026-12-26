@@ -1,6 +1,6 @@
 import * as path from 'node:path';
 import * as fs from 'node:fs/promises';
-import { FestState, Fest_detail, RequestId } from 'splatnet3-types/splatnet3';
+import { FestState, Fest_detail, RequestId } from '@benlawrencenz/splatnet3-types/splatnet3';
 import type { Arguments as ParentArguments } from './index.js';
 import createDebug from '../../util/debug.js';
 import { ArgumentsCamelCase, Argv, YargsArguments } from '../../util/yargs.js';

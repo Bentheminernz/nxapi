@@ -1,6 +1,6 @@
 import createDebug from 'debug';
 import murmurhash from 'murmurhash';
-import { ResultTypes } from 'splatnet3-types/splatnet3';
+import { ResultTypes } from '@benlawrencenz/splatnet3-types/splatnet3';
 import type { Arguments as ParentArguments } from './index.js';
 import { ArgumentsCamelCase, Argv, YargsArguments } from '../../util/yargs.js';
 import { initStorage } from '../../util/storage.js';
@@ -130,7 +130,7 @@ async function getNplnUserIdSelf(splatnet: SplatNet3Api) {
     ]);
 
     const latest_id = battles.data.latestBattleHistories.historyGroupsOnlyFirst.nodes[0]?.historyDetails.nodes[0].id;
-    
+
     if (latest_id) {
         const id_str = Buffer.from(latest_id, 'base64').toString();
         const match = id_str.match(/^VsHistoryDetail-(u-[0-9a-z]{20}):([A-Z]+):((\d{8,}T\d{6})_([0-9a-f-]{36}))$/);

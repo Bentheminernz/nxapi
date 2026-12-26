@@ -9,7 +9,7 @@ import { dumpCatalogRecords, dumpHistoryRecords, dumpStageStats, dumpWeaponStats
 import { dumpCoopResults, dumpResults } from './dump-results.js';
 import { dumpAlbumPhotos } from './dump-album.js';
 import SplatNet3Api, { PersistedQueryResult } from '../../api/splatnet3.js';
-import { CoopHistoryResult, RefetchableCoopHistory_CoopResultResult } from 'splatnet3-types/splatnet3';
+import { CoopHistoryResult, RefetchableCoopHistory_CoopResultResult } from '@benlawrencenz/splatnet3-types/splatnet3';
 
 const debug = createDebug('cli:splatnet3:monitor');
 

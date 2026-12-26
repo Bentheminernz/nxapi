@@ -1,5 +1,5 @@
 import persist from 'node-persist';
-import { BankaraMatchMode, CoopRule, CoopSetting_schedule, DetailVotingStatusResult, FestMatchMode, FestTeam_schedule, FestTeam_votingStatus, Fest_schedule, FriendListResult, FriendOnlineState, GraphQLSuccessResponse, StageScheduleResult, VsMode, VsSchedule_regular } from 'splatnet3-types/splatnet3';
+import { BankaraMatchMode, CoopRule, CoopSetting_schedule, DetailVotingStatusResult, FestMatchMode, FestTeam_schedule, FestTeam_votingStatus, Fest_schedule, FriendListResult, FriendOnlineState, GraphQLSuccessResponse, StageScheduleResult, VsMode, VsSchedule_regular } from '@benlawrencenz/splatnet3-types/splatnet3';
 import { Game } from '../../api/coral-types.js';
 import SplatNet3Api, { SplatNet3GraphQLErrorResponse } from '../../api/splatnet3.js';
 import { DiscordPresenceExternalMonitorsConfiguration } from '../../app/common/types.js';
@@ -348,14 +348,14 @@ export function callback(activity: DiscordActivity, game: Game, context?: Discor
         if (friend.vsMode.id === 'VnNNb2RlLTg=' && fest?.tricolorStages && fest.tricolorStages.length > 0) {
             const stage_ids = fest.tricolorStages.slice(0, 2).map(s => s.id);
             const stage_names = fest.tricolorStages.slice(0, 2).map(s => s.name);
-            
+
             const params: Record<string, string> = {
                 v: '2022092400',
             };
-            
+
             if (stage_ids.length > 0) params.a = stage_ids[0];
             if (stage_ids.length > 1) params.b = stage_ids[1];
-            
+
             activity.setLargeImage('https://fancy.org.uk/api/nxapi/s3/image?' + new URLSearchParams(params).toString(), stage_names.join('/'));
         }
 

@@ -1,5 +1,5 @@
 import { Response } from 'undici';
-import { ConfigureAnalyticsResult, CurrentFestResult, DetailVotingStatusResult, FriendListResult, Friend_friendList, HomeResult, StageScheduleResult } from 'splatnet3-types/splatnet3';
+import { ConfigureAnalyticsResult, CurrentFestResult, DetailVotingStatusResult, FriendListResult, Friend_friendList, HomeResult, StageScheduleResult } from '@benlawrencenz/splatnet3-types/splatnet3';
 import createDebug from '../util/debug.js';
 import { ZNCA_CLIENT_ID } from '../api/coral.js';
 import { NintendoAccountSession, Storage } from './storage/index.js';

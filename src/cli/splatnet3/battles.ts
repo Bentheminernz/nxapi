@@ -1,4 +1,4 @@
-import { Judgement } from 'splatnet3-types/splatnet3';
+import { Judgement } from '@benlawrencenz/splatnet3-types/splatnet3';
 import Table from '../../util/table.js';
 import type { Arguments as ParentArguments } from './index.js';
 import createDebug from '../../util/debug.js';
