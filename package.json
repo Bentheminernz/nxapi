@@ -54,6 +54,7 @@
         "node-persist": "^3.1.3",
         "read": "^3.0.1",
         "sharp": "^0.33.3",
+        "splatnet3-types": "^0.2.20231119210145",
         "supports-color": "^9.4.0",
         "tar": "^7.4.3",
         "tslib": "^2.6.2",
