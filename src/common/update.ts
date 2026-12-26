@@ -8,7 +8,7 @@ import { timeoutSignal } from '../util/misc.js';
 
 const debug = createDebug('nxapi:update');
 
-const RELEASES_URL = 'https://api.github.com/repos/samuelthomas2774/nxapi/releases';
+const RELEASES_URL = 'https://api.github.com/repos/bentheminernz/nxapi/releases';
 
 export async function checkUpdates() {
     if (docker) {

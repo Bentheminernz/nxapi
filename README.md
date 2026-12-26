@@ -1,6 +1,8 @@
 nxapi
 ===
 
+This is a personal fork of [nxapi](https://gitlab.fancy.org.uk/samuel/nxapi) by Ellie (go support her!!), maintained for [Reef](https://reefpresence.app). It comes with no support, and I won't be publishing builds of the Electron app. If you're looking for the Electron app, please use the [original project](https://github.com/samuelthomas2774/nxapi) instead.
+
 JavaScript library, command line tool and Electron app for accessing the Nintendo Switch Online and Nintendo Switch Parental Controls app APIs. Show your Nintendo Switch presence on Discord, get friend notifications on desktop, and download and access SplatNet 2, NookLink, SplatNet 3 and Parental Controls data.
 
 [![Discord server](https://img.shields.io/discord/998657768594608138?color=5865f2&label=Discord)](https://discord.com/invite/4D82rFkXRv)
