@@ -31,6 +31,9 @@ export {
     NooklinkUserApi,
     MessageType as NooklinkMessageType,
 } from './api/nooklink.js';
+export {
+    default as ZeldaNotesApi,
+} from './api/zelda-notes.js';
 export * as nooklink from './api/nooklink-types.js';
 
 export { getTitleIdFromEcUrl } from './util/misc.js';

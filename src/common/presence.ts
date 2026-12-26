@@ -18,6 +18,7 @@ import { ErrorResponse, ResponseSymbol } from '../api/util.js';
 import { CoralUser } from './users.js';
 import { EmbeddedSplatNet2Monitor, ZncNotifications } from './notify.js';
 import { StatusUpdateMonitor, StatusUpdateSourceHandle } from './status.js';
+import ZeldaNotesMonitor from '../discord/monitor/zelda-notes.js';
 
 const debug = createDebug('nxapi:nso:presence');
 const debugEventStream = createDebug('nxapi:nso:presence:sse');
@@ -204,15 +205,18 @@ class ZncDiscordPresenceClient {
         if (!instance) return;
 
         debug('Updating monitor %s config', monitor.name, config);
+        const game = this.last_presence && 'name' in this.last_presence.game
+            ? this.last_presence.game
+            : undefined;
 
         try {
             if (await instance.onUpdateConfig?.(config)) {
                 debug('Updated monitor %s config', monitor.name);
             } else {
-                await this.forceRestartMonitor(monitor, config /* , game */);
+                await this.forceRestartMonitor(monitor, config, game);
             }
         } catch (err) {
-            await this.forceRestartMonitor(monitor, config /* , game */);
+            await this.forceRestartMonitor(monitor, config, game);
         }
     }
 

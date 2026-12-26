@@ -24,6 +24,7 @@ export enum EventSourceReadyState {
 export interface EventSourceInit extends globalThis.EventSourceInit {
     authorisation?: string | (() => string);
     useragent?: string;
+    headers?: HeadersInit | (() => HeadersInit);
 }
 
 type Listener<T extends string> =
@@ -43,6 +44,7 @@ export default class EventSource {
     protected _id: string | null = null;
     protected _retry_after: number | null = null;
 
+    protected readonly _headers?: HeadersInit | (() => HeadersInit);
     protected readonly _authorisation: string | (() => string) | null = null;
     protected readonly _useragent: string | null = null;
     protected readonly _min_retry_after = 2000;
@@ -61,6 +63,7 @@ export default class EventSource {
         if (init?.withCredentials) debug('init.withCredentials is not supported');
         if (init?.authorisation) this._authorisation = init.authorisation;
         if (init?.useragent) this._useragent = init.useragent;
+        if (init?.headers) this._headers = init.headers;
 
         Object.defineProperty(this, '_connecting', {enumerable: false});
         Object.defineProperty(this, '_response', {enumerable: false});
@@ -111,21 +114,29 @@ export default class EventSource {
     }
 
     protected _fetch(signal: AbortSignal) {
-        const headers = new Headers({
-            'Accept': 'text/event-stream',
-        });
+        const configured_headers = typeof this._headers === 'function'
+            ? this._headers()
+            : this._headers;
 
-        const authorisation = typeof this._authorisation === 'function' ?
-            this._authorisation.call(null) : this._authorisation;
-        if (authorisation) headers.append('Authorization', authorisation);
+        const headers = new Headers(configured_headers);
 
-        if (this._useragent) headers.append('User-Agent', this._useragent);
+        headers.set('Accept', 'text/event-stream');
 
-        if (typeof this._id === 'string') {
-            headers.append('Last-Event-Id', this._id);
+        const authorisation = typeof this._authorisation === 'function'
+            ? this._authorisation()
+            : this._authorisation;
+
+        if (authorisation) {
+            headers.set('Authorization', authorisation);
         }
 
-        debug('Connecting', this);
+        if (this._useragent) {
+            headers.set('User-Agent', this._useragent);
+        }
+
+        if (typeof this._id === 'string') {
+            headers.set('Last-Event-Id', this._id);
+        }
 
         return fetch(this.url, {
             headers,
@@ -329,9 +340,13 @@ export default class EventSource {
     close() {
         debug('Closing', this);
 
+        if (this._closed) return;
+
         this._closed = true;
         this._controller?.abort();
         EventSource.connections.delete(this);
+
+        this.dispatchEvent(new Event('close'));
     }
 
     dispatchEvent(event: Event) {

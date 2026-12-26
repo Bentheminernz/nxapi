@@ -229,6 +229,8 @@ function restorePersistentData() {
     debug('restorePersistentData called');
 
     ipc.restorePersistentData().then(data => {
+        // @ts-expect-error
+        window.znca?._private?.onPersistentDataRestore?.(data ?? '');
         window.onPersistentDataRestore?.call(null, data ?? '');
     });
 }

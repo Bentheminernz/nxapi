@@ -27,6 +27,7 @@
         "./moon": "./dist/exports/moon.js",
         "./splatnet2": "./dist/exports/splatnet2.js",
         "./nooklink": "./dist/exports/nooklink.js",
+        "./zelda-notes": "./dist/exports/zelda-notes.js",
         "./splatnet3": "./dist/exports/splatnet3.js"
     },
     "bin": {

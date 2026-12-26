@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, Notification, session, Settings } from 'electron';
+import { app, BrowserWindow, ipcMain, Notification, screen, session, Settings } from 'electron';
 import process from 'node:process';
 import * as path from 'node:path';
 import { EventEmitter } from 'node:events';
@@ -114,6 +114,10 @@ export class App {
         }
 
         const window = createModalWindow(WindowType.PREFERENCES, {});
+        const workArea = screen.getDisplayMatching(window.getBounds()).workArea;
+        const [maxWidth] = window.getMaximumSize();
+
+        window.setMaximumSize(maxWidth, Math.floor(workArea.height * 0.8));
 
         window.on('closed', () => this.preferences_window = null);
 
@@ -127,7 +131,7 @@ export class App {
         debug('Initialising i18n with language %s', language);
 
         await i18n.init({lng: language ?? undefined});
-        await i18n.loadNamespaces(['app', 'app_menu', 'menus', 'handle_uri', 'na_auth']);
+        await i18n.loadNamespaces(['app', 'app_menu', 'menus', 'handle_uri', 'na_auth', 'notifications']);
 
         return i18n;
     }
@@ -234,6 +238,7 @@ export async function init() {
         sendToAllWindows('nxapi:app:update-language', language);
         i18n.loadNamespaces('app').then(() => setAboutPanelOptions(i18n));
         i18n.loadNamespaces('app_menu').then(() => updateMenuLanguage(i18n));
+        i18n.loadNamespaces('notifications');
     });
 
     app.on('second-instance', (event, command_line, working_directory, additional_data) => {

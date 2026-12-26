@@ -77,6 +77,8 @@ export function getDiscordPresence(
         });
     }
 
+    activity.name = game.name
+
     try {
         title.callback?.call(null, activity, game, context);
     } catch (err) {
@@ -84,8 +86,7 @@ export function getDiscordPresence(
     }
 
     return {
-        id: (title !== defaultTitle ? title : null)?.client ||
-            (typeof context?.platform !== 'undefined' && platform_clients[context.platform]) ||
+        id: (typeof context?.platform !== 'undefined' && platform_clients[context.platform]) ||
             defaultTitle.client || default_client,
         title: titleid,
         config: title,
@@ -95,6 +96,7 @@ export function getDiscordPresence(
 }
 
 export class DiscordActivity implements DiscordRPC.Presence {
+    name?: string = undefined;
     type?: DiscordApiActivityType = undefined;
     statusDisplayType?: DiscordApiActivityStatusDisplayType = undefined;
     details?: string = undefined;

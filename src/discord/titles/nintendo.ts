@@ -1,5 +1,6 @@
 import { Title } from '../types.js';
 import SplatNet3Monitor, { callback as SplatNet3ActivityCallback } from '../monitor/splatoon3.js';
+import ZeldaNotesMonitor, { callback as ZeldaNotesActivityCallback } from '../monitor/zelda-notes.js';
 
 export const titles: Title[] = [
     {
@@ -231,6 +232,8 @@ export const titles: Title[] = [
         client: '966102432838996009',
         showPlayingOnline: true,
         showActiveEvent: true,
+        monitor: ZeldaNotesMonitor,
+        callback: ZeldaNotesActivityCallback,
     },
 
     {
@@ -1236,4 +1239,29 @@ export const titles: Title[] = [
         showPlayingOnline: true,
         showActiveEvent: true,
     },
+    {
+        // The Legend of Zelda: Tears of the Kingdom
+        id: '0100f2c0115b6000',
+        client: '1541044242388881458',
+        showPlayTime: true,
+        showActiveEvent: true,
+        monitor: ZeldaNotesMonitor,
+        callback: ZeldaNotesActivityCallback
+    },
+    {
+        // Splatoon Raiders
+        id: '0400380020056000',
+        client: '1541738728676921404',
+        showPlayTime: true,
+        showActiveEvent: true
+    },
+    {
+        // The Legend of Zelda: Ocarina of Time
+        id: '0400486024dec000',
+        client: '1567829375682879518',
+        showPlayTime: true,
+        showActiveEvent: true,
+        monitor: ZeldaNotesMonitor,
+        callback: ZeldaNotesActivityCallback,
+    }
 ];
