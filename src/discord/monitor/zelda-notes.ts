@@ -1,11 +1,14 @@
-import type { MapSyncMessage, TotkMapSyncPlayerInfoMessage, TotkPlayerLayer } from 'zelda-notes-types/types';
-import type { BotwLocationRegionName, TotkLocationRegionName } from 'zelda-notes-types/utils';
+import { GameId, type MapSyncMessage, type TotkMapSyncPlayerInfoMessage, type TotkPlayerLayer } from 'zelda-notes-types/types';
+import type { BotwLocationRegionName, OotLocationId, TotkLocationRegionName } from 'zelda-notes-types/utils';
 import {
     getBotwLocationImage,
     getBotwLocationName,
     getBotwStableRegion,
     getBotwTowerRegion,
     getBotwVillageRegion,
+    getOotLocation,
+    getOotLocationImage,
+    getOotLocationName,
     getTotkAbandonedMineRegion,
     getTotkLocationImage,
     getTotkLocationName,
@@ -33,7 +36,8 @@ const OOT_TITLE_ID = '0400486024dec000';
 
 type ZeldaNotesLocation =
     | {game: 'botw'; region: BotwLocationRegionName | null; coords: [number, number, number]}
-    | {game: 'totk'; region: TotkLocationRegionName | null; coords: [number, number, number]; layer?: TotkPlayerLayer};
+    | {game: 'totk'; region: TotkLocationRegionName | null; coords: [number, number, number]; layer?: TotkPlayerLayer}
+    | { game: 'oot'; region: OotLocationId | null; stageId: string; zoneId: string; isChild?: boolean };
 
 export interface ZeldaNotesMonitorConfig {
     enable_notifications: boolean;
@@ -85,12 +89,12 @@ export default class ZeldaNotesMonitor extends EmbeddedLoop {
             return LoopResult.STOP;
         }
 
-        if (title_id !== BOTW_TITLE_ID && title_id !== TOTK_TITLE_ID) {
+        if (title_id !== BOTW_TITLE_ID && title_id !== TOTK_TITLE_ID && title_id !== OOT_TITLE_ID) {
             debug('Not enabling Zelda Notes monitor - unsupported title %s', title_id);
             return LoopResult.STOP;
         }
 
-        this.game_type = title_id === BOTW_TITLE_ID ? 'botw' : 'totk';
+        this.game_type = title_id === BOTW_TITLE_ID ? 'botw' : title_id === TOTK_TITLE_ID ? 'totk' : 'oot';
 
         if (!(presence.user.nso instanceof CoralApi)) {
             throw new Error("API proxy isn't supported")
@@ -98,7 +102,7 @@ export default class ZeldaNotesMonitor extends EmbeddedLoop {
 
         const { zeldaNotesAPI } = await ZeldaNotesApi.createWithCoral(presence.user.nso, presence.user.data.user);
         const { stream } = zeldaNotesAPI.createMapSyncEventSource(
-            title_id === BOTW_TITLE_ID ? '0' : title_id === TOTK_TITLE_ID ? '1' : '2'
+            title_id === BOTW_TITLE_ID ? GameId.botw : title_id === TOTK_TITLE_ID ? GameId.totk : GameId.oot
         )
 
         this.api = zeldaNotesAPI;
@@ -152,20 +156,23 @@ export default class ZeldaNotesMonitor extends EmbeddedLoop {
         }
 
         if (message.messageType !== 'map_sync_player_info') return;
-        if (this.game_type === 'totk') {
+        if (this.game_type === 'totk' && message.gameId === GameId.totk) {
             const region = getTotkVillageRegion(message.playerPos) ??
                 getTotkStableRegion(message.playerPos) ??
                 getTotkTowerRegion(message.playerPos) ??
                 getTotkAbandonedMineRegion(message.playerPos) ??
                 getTotkSkyArchipelagoRegion(message.playerPos);
-            // this.setLocation({game: 'totk', region, coords: message.playerPos, layer: message.playerLayer });
-            // readd layer OOT
-            this.setLocation({game: 'totk', region, coords: message.playerPos });
-        } else {
+
+            this.setLocation({game: 'totk', region, coords: message.playerPos, layer: message.playerLayer });
+        } else if (this.game_type === 'botw' && message.gameId === GameId.botw) {
             const region = getBotwVillageRegion(message.playerPos) ??
                 getBotwStableRegion(message.playerPos) ??
                 getBotwTowerRegion(message.playerPos);
             this.setLocation({game: 'botw', region, coords: message.playerPos});
+        } else if (this.game_type === 'oot' && message.gameId === GameId.oot) {
+            const region = getOotLocation(message.stageId, message.zoneId)?.locationId ?? null;
+
+            this.setLocation({ game: 'oot', region, stageId: message.stageId, zoneId: message.zoneId, isChild: message.isChild });
         }
     }
 
@@ -199,7 +206,10 @@ export function callback(activity: DiscordActivity, game: Game, context?: Discor
     if (context?.nsaid !== presence.user.data.nsoAccount.user.nsaId) return;
     if (context.platform !== PresencePlatform.OUNCE) return;
 
-    const monitor = context.monitors?.find(m => m instanceof ZeldaNotesMonitor) as ZeldaNotesMonitor | undefined;
+    const monitor = context.monitors?.find(m => m instanceof ZeldaNotesMonitor) as
+        | ZeldaNotesMonitor
+        | undefined;
+
     if (!monitor?.location) {
         activity.details = 'Exploring Hyrule';
         return;
@@ -207,24 +217,30 @@ export function callback(activity: DiscordActivity, game: Game, context?: Discor
 
     const location = monitor.location;
     const location_name = location.region
-        ? location.game === 'totk'
-            ? getTotkLocationName(location.region)
-            : getBotwLocationName(location.region)
+        ? location.game === 'oot'
+            ? getOotLocationName(location.region)
+            : location.game === 'totk'
+              ? getTotkLocationName(location.region)
+              : getBotwLocationName(location.region)
         : location.game === 'totk'
-            ? `the ${getTotkPlayerLevel(location.coords)}`
-            : 'Hyrule';
+          ? `the ${getTotkPlayerLevel(location.coords)}`
+          : 'Hyrule';
+
     if (location.region) {
         activity.setLargeImage(
-            location.game === 'totk'
-                ? getTotkLocationImage(location.region)
-                : getBotwLocationImage(location.region),
+            location.game === 'oot'
+                ? getOotLocationImage(location.region)
+                : location.game === 'totk'
+                  ? getTotkLocationImage(location.region)
+                  : getBotwLocationImage(location.region),
             location_name,
         );
-        activity.setSmallImage(
-            game.imageUri,
-            game.name,
-        );
+        activity.setSmallImage(game.imageUri, game.name);
     }
 
     activity.details = 'Exploring ' + location_name;
+
+    if (location.game === 'oot' && location.isChild !== null) {
+        activity.details += ` as ${location.isChild ? 'Child Link' : 'Adult Link'}`;
+    }
 }
