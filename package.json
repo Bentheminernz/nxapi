@@ -1,6 +1,6 @@
 {
     "name": "@benlawrencenz/nxapi",
-    "version": "1.6.2-fork.1",
+    "version": "1.6.2-fork.2",
     "description": "Nintendo Switch App APIs - fork of nxapi by Ellie",
     "license": "AGPL-3.0-or-later",
     "author": "Ellie <ellie+nxapi@fancy.org.uk>",
@@ -59,7 +59,8 @@
         "tslib": "^2.6.2",
         "tweetnacl": "^1.0.3",
         "undici": "^6.15.0",
-        "yargs": "^17.7.2"
+        "yargs": "^17.7.2",
+        "zelda-notes-types": "^0.1.0"
     },
     "devDependencies": {
         "@rollup/plugin-alias": "^5.1.1",
