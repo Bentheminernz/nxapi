@@ -11,6 +11,8 @@ const debug = createDebug('nxapi:api:zelda-notes');
 
 export const ZELDA_NOTES_WEBSERVICE_ID = 5935781783175168
 export const ZELDA_NOTES_WEBSERVICE_URL = 'https://api.lp1.87abc152.srv.nintendo.net';
+export const ZELDA_NOTES_USERAGENT = 'Mozilla/5.0 (Linux; Android 8.0.0) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/58.0.3029.125 Mobile Safari/537.36';
+
 const LATEST_DEPLOYMENT = {
     ...getLatestDeployment(),
     deploymentId: '783666f6880ab3979bdc7b15f8ad24f544e472e5',
@@ -35,8 +37,7 @@ export default class ZeldaNotesApi {
         const response = await fetch(ZELDA_NOTES_WEBSERVICE_URL + url, {
             method,
             headers: Object.assign({
-                // TODO: android
-                'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148'
+                'User-Agent': ZELDA_NOTES_USERAGENT
             }, headers)
         });
         return response.json() as Promise<T>;
@@ -76,10 +77,7 @@ export default class ZeldaNotesApi {
         const response = await fetch(ZELDA_NOTES_WEBSERVICE_URL + url, {
             method,
             headers: Object.assign({
-                // TODO: Android
-                'User-Agent':
-                    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) ' +
-                    'AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148',
+                'User-Agent': ZELDA_NOTES_USERAGENT,
                 'x-deployment-id': LATEST_DEPLOYMENT.deploymentId,
             }, headers, {
                 'Cookie': `a5_token=${request_token}; lang=en-GB;`,
@@ -129,8 +127,7 @@ export default class ZeldaNotesApi {
         const opts = {
             method: 'GET',
             headers: {
-                // TODO Android
-                'User-Agent': 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148',
+                'User-Agent': ZELDA_NOTES_USERAGENT,
                 'X-GameWebToken': GWT,
             }
         };
@@ -399,8 +396,7 @@ export default class ZeldaNotesApi {
             headers: () => ({
                 'Cookie': `a5_token=${this.a5_token}; lang=en-GB;`,
             }),
-            // TODO: android
-            useragent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148'
+            useragent: ZELDA_NOTES_USERAGENT
         });
 
         let operation = Promise.resolve();

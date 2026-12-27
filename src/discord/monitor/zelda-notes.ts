@@ -35,8 +35,8 @@ const TOTK_TITLE_ID = '0100f2c0115b6000';
 const OOT_TITLE_ID = '0400486024dec000';
 
 type ZeldaNotesLocation =
-    | {game: 'botw'; region: BotwLocationRegionName | null; coords: [number, number, number]}
-    | {game: 'totk'; region: TotkLocationRegionName | null; coords: [number, number, number]; layer?: TotkPlayerLayer}
+    |  {game: 'botw'; region: BotwLocationRegionName | null; coords: [number, number, number] }
+    | { game: 'totk'; region: TotkLocationRegionName | null; coords: [number, number, number]; layer?: TotkPlayerLayer}
     | { game: 'oot'; region: OotLocationId | null; stageId: string; zoneId: string; isChild?: boolean };
 
 export interface ZeldaNotesMonitorConfig {
